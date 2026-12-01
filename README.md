@@ -210,7 +210,7 @@ copies without loading any system (e.g., on the machine that reaches the Postgre
 ./gradlew mimicCache                          # the sizes of datasets.mimic.sizes
 ./gradlew mimicCache --args="small"           # or the given ones (xsmall, small, medium, large)
 ./gradlew pemsCache                           # the sizes of datasets.pems.sizes
-./gradlew pemsCache --args="small medium"     # or the given ones (xsmall, small, medium, large, full, or a number of events)
+./gradlew pemsCache --args="small medium"     # or the given ones (xsmall, small, medium, large, full, or a number of events; extralarge: the copy of large, each measurement every 5 minutes)
 ```
 
 Query benchmarks read graph dumps from:

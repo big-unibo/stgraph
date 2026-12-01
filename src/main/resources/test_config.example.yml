@@ -16,7 +16,7 @@ datasets:
     password: "password"
 
   pems:
-    # sizes: [ "xsmall", "small", "medium", "large"]
+    # sizes: [ "xsmall", "small", "medium", "large", "extralarge" ] # extralarge: large, each hourly measurement every 5 minutes (12x; the cache of large)
     sizes: [ "xsmall" ]
     postgres_endpoint: "localhost"
     port: 5434

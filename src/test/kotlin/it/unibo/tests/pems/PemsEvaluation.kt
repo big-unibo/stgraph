@@ -19,6 +19,7 @@ import it.unibo.tests.pems.loaders.PemsGraphix
 import it.unibo.tests.pems.loaders.PemsNeo4J
 import it.unibo.tests.pems.loaders.PemsPGAge
 import it.unibo.tests.pems.loaders.PemsSTGraph
+import it.unibo.tests.pems.loaders.pemsSource
 import it.unibo.tests.systems.pgAgeConnection
 import it.unibo.tests.systems.queryTemplate
 import it.unibo.tests.systems.neo4jDriver
@@ -44,7 +45,7 @@ class PemsEvaluation(config: Config, evaluation: EvaluationConfig, size: String)
      */
     private fun source(block: () -> Unit) {
         if (evaluation.ingestionIterations == 0) return block()
-        val cache = File("datasets/original/pems/cache/$size")
+        val cache = File("datasets/original/pems/cache/${pemsSource(size)}") // extralarge: the one of large
         if (AbstractPemsLoader.FILES.all { File(cache, it).isFile }) {
             progress("pems $size: the local copy $cache")
             return block()

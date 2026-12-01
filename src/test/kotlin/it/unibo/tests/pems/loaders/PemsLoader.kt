@@ -19,15 +19,28 @@ import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.random.Random
 
-/** Number of measurements (events) of a PeMS size of test_config.yml: xsmall, small, medium, large, full or a number */
+/** Number of measurements (events) of a PeMS size of test_config.yml: xsmall, small, medium, large, extralarge, full or a number */
 fun pemsLimit(size: String): Long = when (size) {
     "xsmall" -> 1_000L
     "small" -> 1_000_000L
     "medium" -> 10_000_000L
     "large" -> 100_000_000L
+    "extralarge" -> pemsLimit("large") * pemsRepeat("extralarge")
     "full" -> Long.MAX_VALUE
     else -> size.toLong()
 }
+
+/**
+ * The size whose data is read (PostgreSQL, the local copy datasets/original/pems/cache/<size>): extralarge is large, each
+ * hourly measurement loaded every 5 minutes of its hour (pemsRepeat events, same value)
+ */
+fun pemsSource(size: String): String = if (size == "extralarge") "large" else size
+
+/** The events of each measurement (one every 5 minutes of its hour): 12 for extralarge, otherwise 1 */
+fun pemsRepeat(size: String): Int = if (size == "extralarge") 12 else 1
+
+/** The time between the events of a measurement (pemsRepeat): 5 minutes */
+const val PEMS_STEP = 5 * 60 * 1000L
 
 /** Whether Neo4j and PGAge are bulk loaded (CSV import, COPY) rather than one statement at a time: from medium on, and always in the CI (CI=true) */
 fun pemsBulk(size: String): Boolean = System.getenv("CI") == "true" || pemsLimit(size) >= pemsLimit("medium")
@@ -64,7 +77,7 @@ data class PemsIncident(
  * STGraph overrides [addStation] with temporal properties and edges. A missing start is Long.MIN_VALUE, a missing end Long.MAX_VALUE.
  */
 abstract class AbstractPemsLoader(val size: String, postgres: PostgresConfig = PostgresConfig()) : Loader {
-    val limit = pemsLimit(size)
+    val limit = pemsLimit(pemsSource(size))
     private val url = "jdbc:postgresql://${postgres.host}:${postgres.port}/${postgres.database}"
     private val user = postgres.user
     private val password = postgres.password
@@ -104,7 +117,7 @@ abstract class AbstractPemsLoader(val size: String, postgres: PostgresConfig = P
     // Local copy of the data read from PostgreSQL
     // ---------------------------------------------------------------------------------------------------------------
 
-    val cacheDir = File("datasets/original/pems/cache/$size")
+    val cacheDir = File("datasets/original/pems/cache/${pemsSource(size)}")
     private val mapper = jacksonObjectMapper()
 
     private fun writeGzipped(name: String, write: (BufferedWriter) -> Unit) {
@@ -224,9 +237,10 @@ abstract class AbstractPemsLoader(val size: String, postgres: PostgresConfig = P
     private val tsKeys = mutableListOf<Pair<Int, Int>>()
     private val tsIds = mutableListOf<Long>()
 
-    private fun record(i: Int): TSRecord {
+    /** The event [i], the [k]-th of its measurement (pemsRepeat): [k] steps (PEMS_STEP) after its hour */
+    private fun record(i: Int, k: Int = 0): TSRecord {
         val lane = tsKeys[events.ts[i]].second
-        return TSRecord("lane${lane}_${MEASURES[events.measure[i].toInt()]}", events.timestamp[i], location = "", value = events.value[i])
+        return TSRecord("lane${lane}_${MEASURES[events.measure[i].toInt()]}", events.timestamp[i] + k * PEMS_STEP, location = "", value = events.value[i])
     }
 
     fun addGs() {
@@ -267,15 +281,26 @@ abstract class AbstractPemsLoader(val size: String, postgres: PostgresConfig = P
         }
     }
 
+    /**
+     * The events, in time order in each time series: those of a time series and hour [i, j) (one per measure), each
+     * repeated pemsRepeat times (extralarge: every 5 minutes of the hour), not kept in memory
+     */
     fun addTs() {
-        tsCard = events.size.toLong()
+        val repeat = pemsRepeat(size)
+        tsCard = events.size.toLong() * repeat
         tsTime += getTime {
-            for (i in 0 until events.size) {
+            var i = 0
+            while (i < events.size) {
+                var j = i + 1
+                while (j < events.size && events.ts[j] == events.ts[i] && events.timestamp[j] == events.timestamp[i]) j++
                 val isFirst = i == 0 || events.ts[i - 1] != events.ts[i]
-                val isLast = i + 1 == events.size || events.ts[i + 1] != events.ts[i]
-                addMeasurement(tsIds[events.ts[i]], record(i), isFirst, isLast)
+                val isLast = j == events.size || events.ts[j] != events.ts[i]
+                for (k in 0 until repeat) for (e in i until j) {
+                    addMeasurement(tsIds[events.ts[e]], record(e, k), isFirst && k == 0 && e == i, isLast && k == repeat - 1 && e == j - 1)
+                }
+                i = j
             }
-            if (events.size > 0) awaitLast(tsIds[events.ts[events.size - 1]], record(events.size - 1))
+            if (events.size > 0) awaitLast(tsIds[events.ts[events.size - 1]], record(events.size - 1, repeat - 1))
         }
     }
 
