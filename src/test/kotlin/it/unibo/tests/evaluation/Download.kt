@@ -40,9 +40,32 @@ fun downloadDataset(dataset: String, sizeOrFile: String) {
     val fileName = archiveName(sizeOrFile)
     val outputDir = Paths.get("datasets/original/$dataset").toAbsolutePath().normalize()
     Files.createDirectories(outputDir)
-    val url = "$BASE_URL/$dataset/$fileName"
     val target = outputDir.resolve(fileName)
-    val partial = outputDir.resolve("$fileName.part")
+    downloadFile("$dataset/$fileName", target)
+    if (fileName.endsWith(".tar.gz")) {
+        logger.info("Extracting $target")
+        val staging = outputDir.resolve(".$fileName.extracting")
+        staging.toFile().deleteRecursively()
+        extractTarGz(target, staging, gzipJson = dataset == "smartbench")
+        Files.list(staging).use { it.toList() }.forEach { extracted ->
+            val destination = outputDir.resolve(extracted.fileName.toString())
+            destination.toFile().deleteRecursively()
+            Files.move(extracted, destination, StandardCopyOption.ATOMIC_MOVE)
+        }
+        Files.delete(staging)
+        Files.delete(target)
+    }
+}
+
+/**
+ * Downloads [path] (relative to the downloads of STGraph, e.g., mimic/mimic-iv_subjectids_tsids.csv) into [target], as
+ * curl -k -fL --retry 3: in [target].part first, moved to [target] only once complete (an interrupted download leaves
+ * no [target])
+ */
+fun downloadFile(path: String, target: Path) {
+    val url = "$BASE_URL/$path"
+    Files.createDirectories(target.toAbsolutePath().parent)
+    val partial = target.resolveSibling("${target.fileName}.part")
     logger.info("Downloading $url")
     val client = httpClient()
     val request = HttpRequest.newBuilder(URI(url)).GET().build()
@@ -63,19 +86,6 @@ fun downloadDataset(dataset: String, sizeOrFile: String) {
         logger.warning("Download of $url failed: HTTP $status, retrying")
     }
     Files.move(partial, target, StandardCopyOption.REPLACE_EXISTING)
-    if (fileName.endsWith(".tar.gz")) {
-        logger.info("Extracting $target")
-        val staging = outputDir.resolve(".$fileName.extracting")
-        staging.toFile().deleteRecursively()
-        extractTarGz(target, staging, gzipJson = dataset == "smartbench")
-        Files.list(staging).use { it.toList() }.forEach { extracted ->
-            val destination = outputDir.resolve(extracted.fileName.toString())
-            destination.toFile().deleteRecursively()
-            Files.move(extracted, destination, StandardCopyOption.ATOMIC_MOVE)
-        }
-        Files.delete(staging)
-        Files.delete(target)
-    }
 }
 
 private fun archiveName(sizeOrFile: String) = if (sizeOrFile.contains(".")) sizeOrFile else "$sizeOrFile.tar.gz"

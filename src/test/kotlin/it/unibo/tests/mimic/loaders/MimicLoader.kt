@@ -5,6 +5,7 @@ import it.unibo.graph.asterixdb.dateToTimestamp
 import it.unibo.graph.utils.getTime
 import it.unibo.stats.Loader
 import it.unibo.stats.PostgresConfig
+import it.unibo.tests.evaluation.downloadFile
 import it.unibo.tests.smartbench.loaders.TSRecord
 import java.io.BufferedReader
 import java.io.BufferedWriter
@@ -47,7 +48,7 @@ interface MimicIVLoader: Loader {
  */
 /**
  * [short]: the subjects of the short list (mimic-iv_subjectids_tsids_short.csv, the "x" sizes, e.g., the CI), otherwise
- * of the whole list (mimic-iv_subjectids_tsids.csv, downloaded by run.sh if missing); [key] names the copies and the dumps
+ * of the whole list (mimic-iv_subjectids_tsids.csv, downloaded if missing, see [subjects]); [key] names the copies and the dumps
  */
 abstract class AbstractMimicIVLoader(val limit: Long, val threads: Int, postgres: PostgresConfig = PostgresConfig(), val short: Boolean = false): MimicIVLoader {
     val key = mimicKey(limit, short)
@@ -77,6 +78,18 @@ abstract class AbstractMimicIVLoader(val limit: Long, val threads: Int, postgres
     val tsCache = mutableMapOf<Int, MIMICTS>()
 
     private val subjectsFile = File("src/main/resources/mimic-iv_subjectids_tsids${if (short) "_short" else ""}.csv")
+
+    /**
+     * The list of subjects and time series ([subjectsFile]): the short one is in the repository, the whole one is
+     * downloaded if missing (once, also with several loaders at the same time)
+     */
+    private fun subjects(): File {
+        synchronized(AbstractMimicIVLoader::class.java) {
+            if (!subjectsFile.exists()) downloadFile("mimic/${subjectsFile.name}", subjectsFile.toPath())
+        }
+        return subjectsFile
+    }
+
     private val mapper = jacksonObjectMapper()
 
     /** The local copy of the data read from PostgreSQL, one folder per limit */
@@ -188,7 +201,7 @@ abstract class AbstractMimicIVLoader(val limit: Long, val threads: Int, postgres
 
     fun addGs() {
         run {
-            val rows = subjectsFile
+            val rows = subjects()
                 .useLines { lines ->
                     lines
                         // .drop(1) // uncomment if header exists
