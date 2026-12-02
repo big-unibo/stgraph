@@ -104,6 +104,16 @@ tasks.register<JavaExec>("pemsCache") {
     workingDir = projectDir
 }
 
+// Before the tests: the clusters of STGraph of the setups of stgraphRuns up and running (started if not), left so
+tasks.register<JavaExec>("clusters") {
+    description = "Starts the clusters of STGraph of the setups of stgraphRuns (src/main/resources/test_config.yml), if not running"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "it.unibo.tests.evaluation.SwarmKt"
+    javaLauncher = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(jVersion) }
+    workingDir = projectDir
+}
+tasks.named<Test>("test") { dependsOn("clusters") }
+
 // The evaluation of STGraph and of its competitors, configured by the evaluation section of
 // test_config.yml (evaluation/README.md), with both phases or only one of them. Not tests: the CI does not run them.
 mapOf(

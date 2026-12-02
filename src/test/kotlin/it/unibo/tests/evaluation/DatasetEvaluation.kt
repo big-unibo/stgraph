@@ -56,8 +56,8 @@ abstract class DatasetEvaluation(
                 // numMachines: the number of node controllers, as for the ingestion (1 on a local setup)
                 if (evaluation.queryIterations > 0) queries?.invoke(setup, setup.controllerIPs.toSet().size)
             }
-            // scaleOut: true, a cluster deployed on Docker Swarm (see Swarm.kt)
-            if (evaluation.scaleOut && !local) swarmDeployed("stgraph", setup, block = run)
+            // The local setup with its compose file, a cluster on Docker Swarm (see Swarm.kt)
+            if (evaluation.deploy && !local) swarmDeployed("stgraph", setup, block = run)
             else deployed(evaluation.deploy && local, "docker-compose.yaml", "asterixdb", env = environment, ready = { asterixDBReady(setup.host, setup.port) }, block = run)
         }
     }
@@ -77,8 +77,8 @@ abstract class DatasetEvaluation(
                 repeat(evaluation.ingestionIterations) { ingest("graphix", it, numMachines = machines) { loader(setup.host, port, setup.controllerIPs.first()) } }
                 queries("graphix", machines, queryIds) { id, _ -> query(id, setup.host, port) }
             }
-            // scaleOut: true, a cluster deployed on Docker Swarm (see Swarm.kt)
-            if (evaluation.scaleOut && !local) swarmDeployed("graphix", setup, block = run)
+            // The local setup with its compose file, a cluster on Docker Swarm (see Swarm.kt)
+            if (evaluation.deploy && !local) swarmDeployed("graphix", setup, block = run)
             else deployed(evaluation.deploy && local, "evaluation/architectures/graphix/docker-compose.yaml", env = environment, ready = { asterixDBReady(setup.host, port) }, block = run)
         }
     }

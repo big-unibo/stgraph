@@ -132,8 +132,7 @@ evaluation:
   systems: [ "stgraph", "pgage", "graphix", "neo4j", "aeong" ] # "hygraph"
   datasets: [ "mimic", "smartbench", "pems" ]
   # The setups of STGraph and Graphix (default: those of defaults, i.e., c0, the local one); for the scale-out, the
-  # clusters of the setups section, e.g., systems: [ "stgraph", "graphix" ] with setups: [ "c1", "c2", "c4" ]
-  setups: [ "c1" ]
-  # true: the clusters of the setups that are not local are deployed on Docker Swarm, from a manager, and removed after
-  # each run (see evaluation/README.md, Scale-out); false: they are used as they are (deployed beforehand)
-  scaleOut: false
+  # clusters of the setups section, e.g., systems: [ "stgraph", "graphix" ] with setups: [ "c1", "c2", "c4" ]. With
+  # deploy: true the local one is started with its compose file, the others on Docker Swarm (from a manager), each
+  # removed after its run (see evaluation/README.md, Scale-out)
+  setups: [ "c0" ]

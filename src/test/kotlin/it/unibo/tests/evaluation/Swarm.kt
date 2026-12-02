@@ -1,6 +1,7 @@
 package it.unibo.tests.evaluation
 
 import it.unibo.stats.SetupConfig
+import it.unibo.stats.TestConfig
 import org.json.JSONObject
 import java.io.File
 import java.net.InetSocketAddress
@@ -43,8 +44,7 @@ fun scaleOutConf(system: String, setup: SetupConfig): String {
  * Ready when its query API on host:port answers with every node controller active; removed after, waiting until its
  * ports are free (the next stack uses the same ones). No persistence: the data go with the stack
  */
-fun <T> swarmDeployed(system: String, setup: SetupConfig, readyTimeoutMs: Long = 15 * 60 * 1000, block: () -> T): T {
-    val stack = "$system-scaleout"
+fun <T> swarmDeployed(system: String, setup: SetupConfig, readyTimeoutMs: Long = 15 * 60 * 1000, stack: String = "$system-scaleout", keep: Boolean = false, block: () -> T): T {
     val ncs = setup.controllerIPs
     require(ncs.size in 1..SCALE_OUT_MAX_NODES && ncs.toSet().size == ncs.size) {
         "The scale-out deploys one node controller per machine, up to $SCALE_OUT_MAX_NODES: controllerIPs $ncs"
@@ -94,7 +94,28 @@ fun <T> swarmDeployed(system: String, setup: SetupConfig, readyTimeoutMs: Long =
         progress("deploy | $stack: ready, ${ncs.size} node controller(s)")
         return block()
     } finally {
-        removeStack(stack, setup)
+        if (!keep) removeStack(stack, setup)
+    }
+}
+
+/**
+ * Before the tests (./gradlew clusters, run by ./gradlew test): the clusters of STGraph of the setups of stgraphRuns up
+ * and left running: the local one (host localhost) with docker-compose.yaml, the others on Docker Swarm (from a manager,
+ * as swarmDeployed, a stack per setup), deployed only if not answering with all their node controllers
+ */
+fun main() {
+    val config = TestConfig.loadConfig()
+    for (name in config.runs.flatMap { it.setups ?: config.defaults.setups }.distinct()) {
+        val setup = config.setups[name] ?: error("Unknown setup: $name")
+        val ncs = setup.controllerIPs.size
+        val state = { runCatching { clusterState(setup.host, setup.port) }.getOrDefault("") }
+        if (setup.host == "localhost") {
+            runCommand(listOf("docker", "compose", "up", "-d", "asterixdb"))
+            while (!state().startsWith("ACTIVE")) Thread.sleep(2000)
+        } else if (state() != "ACTIVE with $ncs active node controllers") {
+            swarmDeployed("stgraph", setup, stack = "stgraph-$name", keep = true) {}
+        }
+        progress("clusters | $name: up (${setup.host})")
     }
 }
 
