@@ -44,7 +44,7 @@ fun scaleOutConf(system: String, setup: SetupConfig): String {
  * Ready when its query API on host:port answers with every node controller active; removed after, waiting until its
  * ports are free (the next stack uses the same ones). No persistence: the data go with the stack
  */
-fun <T> swarmDeployed(system: String, setup: SetupConfig, readyTimeoutMs: Long = 15 * 60 * 1000, stack: String = "$system-scaleout", keep: Boolean = false, block: () -> T): T {
+fun <T> swarmDeployed(system: String, setup: SetupConfig, readyTimeoutMs: Long = 15 * 60 * 1000, stack: String = "$system-scaleout-${setup.host.replace('.', '-')}", keep: Boolean = false, block: () -> T): T {
     val ncs = setup.controllerIPs
     require(ncs.size in 1..SCALE_OUT_MAX_NODES && ncs.toSet().size == ncs.size) {
         "The scale-out deploys one node controller per machine, up to $SCALE_OUT_MAX_NODES: controllerIPs $ncs"

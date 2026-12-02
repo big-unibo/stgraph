@@ -24,7 +24,7 @@
 # asterixdb-data, and its graph datasets/dump/<dataset>/<size> (component graph); graphix, its data folders
 # datasets/volumes/graphix/<dataset>/<size>, otherwise its dataverses <dataset>_graphix_<size> of the Docker volume
 # graphix-data (component data); hygraph none (in memory). The
-# systems and the configuration (conf, conf-free) of each machine from evaluation/machines.txt (limited, free). Read from a container (busybox), as
+# systems and the configuration (conf, conf-free) of each machine from evaluation/config_machines.txt (limited, free). Read from a container (busybox), as
 # cleanVolumes.sh: no sudo for the files of the users of the containers.
 set -uo pipefail
 
@@ -94,9 +94,9 @@ true
 # Writes the storage_statistics.csv of a host ($1: as given, $2: its folder here)
 storage() {
     local dest="$1" dir="$2" configuration profile systems rows
-    # Its systems and configuration in machines.txt: only those systems (the data of others, e.g., of earlier runs with
+    # Its systems and configuration in config_machines.txt: only those systems (the data of others, e.g., of earlier runs with
     # another configuration, would be recorded with the wrong one); all of them if the machine is not there
-    read -r systems profile <<< "$(awk -v h="${dest#*@}" '$1 == h || $1 ~ "@" h "$" { print $2, $3; exit }' "$REPO/evaluation/machines.txt" 2>/dev/null)"
+    read -r systems profile <<< "$(awk -v h="${dest#*@}" '$1 == h || $1 ~ "@" h "$" { print $2, $3; exit }' "$REPO/evaluation/config_machines.txt" 2>/dev/null)"
     configuration=$([[ "$profile" == limited ]] && echo conf || { [[ "$profile" == free ]] && echo conf-free; })
     rows=$(ssh -n "$dest" "bash -c $(printf '%q' "$STORAGE_SCRIPT")") || { echo "WARNING: $dest storage not read"; return 1; }
     { echo "model,configuration,dataset,datasetSize,component,bytes,timestamp"
