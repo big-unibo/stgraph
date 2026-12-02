@@ -410,3 +410,11 @@ f6f7c0c7-60e8-4f66-9510-e16519a21565,Q3,stgraph,pems,extralarge,16,1099,1,313,OP
 bb60e4f4-2b87-4e68-9e07-1ba7ab98a9a7,Q7,stgraph,pems,extralarge,16,2425,1,317,OPTIMIZED,2,increased,0,conf-free
 0b943515-e0ed-4221-8953-6e6dda80cece,Q8,stgraph,pems,extralarge,16,7939,1,2,OPTIMIZED,2,increased,0,conf-free
 1b4b905f-e25c-4a36-b908-b67297648f78,Q9,stgraph,pems,extralarge,16,13476,1,2,OPTIMIZED,2,increased,0,conf-free
+cd53989c-fb82-473d-9bcb-8f945945e8a1,Q1,graphix,pems,extralarge,1,413872,4,330,OPTIMIZED,0,increased,0,conf-free
+b59b9788-28ec-4084-90e2-b515669d642e,Q2,graphix,pems,extralarge,1,397454,4,320,OPTIMIZED,0,increased,0,conf-free
+51d765cd-ef49-4c52-8617-08299a2b37ad,Q3,graphix,pems,extralarge,1,299331,4,313,OPTIMIZED,0,increased,0,conf-free
+e6e72242-bb2c-47c4-82f8-f0e63cf6acf5,Q4,graphix,pems,extralarge,1,304210,4,315,OPTIMIZED,0,increased,0,conf-free
+6654439b-7fe5-4f1c-8d6a-5bde9a42c860,Q5,graphix,pems,extralarge,1,296735,4,324,OPTIMIZED,0,increased,0,conf-free
+a558aef6-6da5-42ec-9e4c-43edb36053de,Q6,graphix,pems,extralarge,1,336809,4,317,OPTIMIZED,0,increased,0,conf-free
+e4bf732d-f7cc-4c8e-bbd1-96a65c3627e7,Q7,graphix,pems,extralarge,1,362035,4,317,OPTIMIZED,0,increased,0,conf-free
+7ad9c7b2-5372-40bd-9614-82c21983c19c,Q8,graphix,pems,extralarge,1,32903959,4,2,OPTIMIZED,0,increased,0,conf-free
