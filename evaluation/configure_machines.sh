@@ -10,10 +10,12 @@
 #   -n: dry run, only prints the configuration of each machine (what differs from the local one)
 #   -r: starts the evaluation on each machine after copying its configuration
 #   REMOTE_DIR: the repository on the machines (default: ~/stgraph); PYTHON: the python (default: python)
-# Machines file: one machine per line, "<host> <system>[,<system>...] <limited|free> [label]" (# for comments):
+# Machines file: one machine per line, "<host> <system>[,<system>...] <limited|free> [label [setups]]" (# for comments):
 #   limited: { cpus: 1, conf: <system>/conf }; free: nothing (an empty entry, e.g., "aeong:"), the defaults of the
 #   compose file: no CPU or memory limit, conf-free/; label (default: 1CPU or free) is appended to the model of the
 #   results of every system (e.g., aeong_1CPU, graphix_free).
+#   setups (e.g., c1,c2,c4): the setups of the evaluation (evaluation.setups), e.g. the scale-out from a manager of the
+#   Swarm (scaleout_stgraph.txt, scaleout_graphix.txt); default: those of the local configuration.
 #   e.g.: 192.168.30.101 aeong   limited
 #         192.168.30.104 graphix free
 # Login with the ssh key (push-ssh-key.sh): no password.
@@ -45,7 +47,7 @@ TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 machine_config() {
     "$PYTHON" - "$@" <<'PY'
 import re, sys
-src, out, systems, profile, label = sys.argv[1:6]
+src, out, systems, profile, label, setups = sys.argv[1:7]
 systems = systems.split(",")
 # The key of each system in resources, and the folder of its configurations
 key = {"stgraph": "asterixdb"}
@@ -65,6 +67,10 @@ for line in open(src, encoding="utf-8").read().splitlines():
         line = f"  {m.group(1)}:{wanted[m.group(1)]}"; done.add(m.group(1))
     elif m and section == "evaluation" and m.group(1) == "systems":
         line = "  systems: [ " + ", ".join(f'"{s}"' for s in systems) + " ]"; done.add("systems")
+        if setups:  # the setups of the evaluation, right after its systems (the ones of the local configuration dropped below)
+            line += "\n  setups: [ " + ", ".join(f'"{s}"' for s in setups.split(",")) + " ]"
+    elif m and section == "evaluation" and m.group(1) == "setups" and setups:
+        continue
     elif m and section == "defaults" and m.group(1) == "label":
         line = f"  label: {label}"; done.add("label")
     lines.append(line)
@@ -77,14 +83,15 @@ PY
 
 # ssh -n and scp < /dev/null: they would read the rest of the machines file (the stdin of the loop)
 failed=()
-while read -r host systems profile label _ || [ -n "${host:-}" ]; do  # also a last line without newline
+while read -r host systems profile label setups _ || [ -n "${host:-}" ]; do  # also a last line without newline
     [[ -z "${host:-}" || "$host" == \#* ]] && continue
     [[ "$profile" == limited || "$profile" == free ]] || { echo "$host: the profile must be limited or free, not '$profile'"; failed+=("$host"); continue; }
     [[ -n "${label:-}" && "$label" != \#* ]] || label=$([[ "$profile" == limited ]] && echo 1CPU || echo free)
+    [[ "${setups:-}" != \#* ]] || setups=""
     dest="$host"; [[ "$host" == *@* || -z "$USER_NAME" ]] || dest="$USER_NAME@$host"
     out="$TMP/${host//[@:]/_}.yml"
-    echo "== $dest: $systems, $profile, label $label"
-    machine_config "$CONFIG" "$out" "$systems" "$profile" "$label" || { failed+=("$host"); continue; }
+    echo "== $dest: $systems, $profile, label $label${setups:+, setups $setups}"
+    machine_config "$CONFIG" "$out" "$systems" "$profile" "$label" "${setups:-}" || { failed+=("$host"); continue; }
     if $DRY; then
         diff "$CONFIG" "$out" | grep '^>' | sed 's/^> /   /'
         continue
