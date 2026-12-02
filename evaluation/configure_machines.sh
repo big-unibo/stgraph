@@ -15,7 +15,7 @@
 #   compose file: no CPU or memory limit, conf-free/; label (default: 1CPU or free) is appended to the model of the
 #   results of every system (e.g., aeong_1CPU, graphix_free).
 #   setups (e.g., c1,c2,c4): the setups of the evaluation (evaluation.setups), e.g. the scale-out from a manager of the
-#   Swarm (scaleout_stgraph.txt, scaleout_graphix.txt); default: those of the local configuration.
+#   Swarm (config_scaleout_stgraph.txt, config_scaleout_graphix.txt); default: those of the local configuration.
 #   e.g.: 192.168.30.101 aeong   limited
 #         192.168.30.104 graphix free
 # Login with the ssh key (push-ssh-key.sh): no password.
@@ -74,6 +74,37 @@ for line in open(src, encoding="utf-8").read().splitlines():
     elif m and section == "defaults" and m.group(1) == "label":
         line = f"  label: {label}"; done.add("label")
     lines.append(line)
+# With setups, the runs of stgraphRuns only on them: the other setups out of each run, a run with none left out (a run
+# without setups: on those of defaults); none left: stgraphRuns: [ ]
+if setups:
+    keep = setups.split(",")
+    names = lambda text: re.findall(r'"([^"]+)"', text)
+    default = next((names(l) for l in re.search(r"^defaults:.*?(?=^\S)", "\n".join(lines) + "\nend:", re.S | re.M).group(0).splitlines()
+                    if re.match(r"^  setups:", l)), ["c0"])
+    i = next((i for i, l in enumerate(lines) if l.startswith("stgraphRuns:")), None)
+    if i is not None:
+        end = next((j for j in range(i + 1, len(lines)) if re.match(r"^\S", lines[j]) and not lines[j].startswith("#")), len(lines))
+        runs, current = [], None
+        for l in lines[i + 1:end]:
+            if l.startswith("  - "):
+                current = [l]; runs.append(current)
+            elif current is not None and l.startswith("    "):
+                current.append(l)
+            else:
+                current = None; runs.append([l])  # a comment or a blank line
+        body = []
+        for run in runs:
+            if not run[0].startswith("  - "):
+                body += run; continue
+            line = next((l for l in run if re.match(r"^\s+(- )?setups:", l)), None)
+            left = [s for s in (names(line) if line else default) if s in keep]
+            if not left:
+                continue
+            if line:
+                run = [l if l is not line else re.sub(r"\[.*\]", "[ " + ", ".join(f'"{s}"' for s in left) + " ]", l) for l in run]
+            body += run
+        header = "stgraphRuns:" if any(l.startswith("  - ") for l in body) else "stgraphRuns: [ ]"
+        lines[i:end] = [header] + body
 missing = (set(wanted) | {"systems", "label"}) - done
 if missing:
     sys.exit(f"Not found in {src}: {', '.join(sorted(missing))} (resources.<system>, evaluation.systems, defaults.label)")
