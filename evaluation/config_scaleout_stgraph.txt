@@ -1,4 +1,6 @@
 # The scale-out of STGraph (see configure_machines.sh): from a manager of the Swarm (its host), on the clusters of
 # the setups (deployed on the Swarm by each run), labelled scaleout (stgraph_scaleout: apart from the single-machine runs)
 # <manager> <system> <limited|free> <label> <setups>
-192.168.30.101 stgraph free scaleout c1,c2,c4
+192.168.30.102 stgraph free scaleout c2
+192.168.30.106 stgraph free scaleout c4
+
