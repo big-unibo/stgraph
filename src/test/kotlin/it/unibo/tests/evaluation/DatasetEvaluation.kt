@@ -158,12 +158,14 @@ abstract class DatasetEvaluation(
     }
 
     /**
-     * Fails if [path] (the dataset [name] of downloadDataset.sh) is missing and [needed] (by default, when the run loads
-     * data): the evaluation never downloads, ./downloadDataset.sh does, on request
+     * Downloads [path] (the dataset [name] of downloadDataset.sh, i.e., SmartBench) if it is missing and [needed] (by
+     * default, when the run loads data). MIMIC-IV and PeMS are never downloaded: their local copy, or their PostgreSQL
      */
     protected fun download(path: String, name: String, needed: Boolean = evaluation.ingestionIterations > 0) {
-        // Never downloaded by the evaluation: only by ./downloadDataset.sh, on request
-        check(!needed || File(path).exists()) { "Missing $path: download it with ./downloadDataset.sh $name $size" }
+        if (!needed || File(path).exists()) return
+        progress("download | $name $size: started")
+        downloadDataset(name, size)
+        progress("download | $name $size: done")
     }
 
     /**

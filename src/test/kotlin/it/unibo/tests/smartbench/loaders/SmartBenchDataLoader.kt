@@ -49,6 +49,8 @@ class SmartBenchDataLoader(size: String, val threads: Int, host: String = "local
     val tsm = AsterixDBTSM.createDefault(graph, dataverse = stgraphDataverse(dataset, size), host = host, controllerIps = controllerIPs, maxConnections = if (threads == 1) 1 else { threads * 10 })
 
     init {
+        // The size of SmartBench downloaded if missing (as the evaluation)
+        if (!java.io.File("$path/original/$dataset/$size").exists()) it.unibo.tests.evaluation.downloadDataset(dataset, size)
         val folder = Paths.get(graphPath)
         if (!Files.exists(folder)) {
             Files.createDirectories(folder)
