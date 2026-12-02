@@ -116,16 +116,30 @@ defaults:
 stgraphRuns:
   - datasets: [ "smartbench", "mimic", "pems" ]
     modes: [ "OPTIMIZED" ]
+  # NAIVE only up to medium; OPTIMIZED on every size (MIMIC-IV has no extralarge)
   # - datasets: [ "smartbench", "mimic", "pems" ]
+  #   sizes: [ "xsmall", "small", "medium" ]
   #   modes: [ "OPTIMIZED", "NAIVE" ]
   #   threads: [ 1 ]
   #   setups: [ "c0" ]
+  # - datasets: [ "smartbench", "pems" ]
+  #   sizes: [ "large", "extralarge" ]
+  #   modes: [ "OPTIMIZED" ]
+  #   threads: [ 1 ]
+  #   setups: [ "c0" ]
+  # - datasets: [ "mimic" ]
+  #   sizes: [ "large" ]
+  #   modes: [ "OPTIMIZED" ]
+  #   threads: [ 1 ]
+  #   setups: [ "c0" ]
+  # Threads on one machine
   # - datasets: [ "smartbench", "mimic", "pems" ]
-  #   threads: [ 1, 4, 8, 16 ]
-  #   setups: [ "c0", "c4" ]
+  #   threads: [ 4, 8, 16 ]
+  #   setups: [ "c0" ]
+  # Scale-out (configure_machines.sh with config_scaleout_stgraph.txt keeps on each machine only its setup)
   # - datasets: [ "smartbench", "mimic", "pems" ]
   #   threads: [ 16 ]
-  #   setups: [ "c2" ]
+  #   setups: [ "c2", "c4" ]
 
 # Every combination of its parameters (./gradlew evaluate), STGraph and the competitors
 evaluation:
