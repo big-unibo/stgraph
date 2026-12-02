@@ -118,6 +118,7 @@ stgraphRuns:
     modes: [ "OPTIMIZED" ]
   # - datasets: [ "smartbench", "mimic", "pems" ]
   #   modes: [ "OPTIMIZED", "NAIVE" ]
+  #   threads: [ 1 ]
   #   setups: [ "c0" ]
   # - datasets: [ "smartbench", "mimic", "pems" ]
   #   threads: [ 1, 4, 8, 16 ]
@@ -135,4 +136,4 @@ evaluation:
 # evaluation:
 #   systems: [ "stgraph", "graphix" ]
 #   datasets: [ "smartbench", "mimic", "pems" ]
-#   setups: [ "c1", "c2", "c4" ]
+#   setups: [ "c0", "c2", "c4" ]
