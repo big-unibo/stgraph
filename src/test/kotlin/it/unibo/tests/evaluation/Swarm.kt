@@ -110,7 +110,8 @@ fun main() {
         val ncs = setup.controllerIPs.size
         val state = { runCatching { clusterState(setup.host, setup.port) }.getOrDefault("") }
         if (setup.host == "localhost") {
-            runCommand(listOf("docker", "compose", "up", "-d", "asterixdb"))
+            // Not if an AsterixDB already answers here (e.g., started by hand, or a node of a cluster on this machine)
+            if (!state().startsWith("ACTIVE")) runCommand(listOf("docker", "compose", "up", "-d", "asterixdb"))
             while (!state().startsWith("ACTIVE")) Thread.sleep(2000)
         } else if (state() != "ACTIVE with $ncs active node controllers") {
             swarmDeployed("stgraph", setup, stack = "stgraph-$name", keep = true) {}
