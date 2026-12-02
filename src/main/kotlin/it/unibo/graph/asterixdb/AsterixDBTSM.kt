@@ -32,9 +32,10 @@ class AsterixDBTSM private constructor(
 
     fun createAndOpenConnection(mode: TsMode): AsterixDBHTTPClient {
         // Determine which connection to use
-        val connection = if (isConcurrent) {
+        // Synchronized: the queries ask for connections from several threads at once (an ArrayList is not thread-safe)
+        val connection = if (isConcurrent) synchronized(connections) {
             // If we've reached the max number of connections, reuse a random existing connection
-            if (connections.size == maxConnections) {
+            if (maxConnections != null && connections.size >= maxConnections) {
                 connections[r.nextInt(0, maxConnections)]
             } else {
                 // Otherwise, create a new connection and store it
