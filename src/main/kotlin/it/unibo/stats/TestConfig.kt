@@ -170,7 +170,8 @@ class TestConfig {
                                 multiTs = false // I only need to read the data
                             )
                             graph.tsm = tsm
-                            threads.forEach { thread ->
+                            // Closed even if a query fails: otherwise its RocksDB stays locked, and every later query on it fails
+                            try { threads.forEach { thread ->
                                 val query = queryBuilder(graph, size, mode)
                                 // The number of node controllers, as for the ingestion (1 on a local setup)
                                 val numMachines = setup.controllerIPs.toSet().size
@@ -193,8 +194,7 @@ class TestConfig {
                                         configuration = RUNS_CONFIGURATION
                                     )
                                 }
-                            }
-                            graph.close()
+                            } } finally { graph.close() }
                         }
                     }
                 }
