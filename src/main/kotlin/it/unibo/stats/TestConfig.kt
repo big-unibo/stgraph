@@ -95,6 +95,10 @@ class TestConfig {
             return config
         }
 
+        /** The sizes of a run: its own ([sizes]), only those of the dataset ([datasetSizes]), or those of the dataset */
+        private fun runSizes(sizes: List<Any>?, datasetSizes: List<Any>): List<Any> =
+            sizes?.filter { size -> datasetSizes.any { normalizeSize(it) == normalizeSize(size) } } ?: datasetSizes
+
         /** The runs of STGraph on [dataset] (stgraphRuns): the tests run only STGraph */
         private fun stgraphRuns(config: Config, dataset: String): List<RunConfig> =
             config.runs.filter { "stgraph" in it.approaches && dataset in it.datasets }
@@ -106,7 +110,7 @@ class TestConfig {
         fun runIngestion(dataset: String, loader: (String, Int, String, List<String>) -> Loader) {
             val config: Config = loadConfig("src/main/resources/test_config.yml")
             val combinations = stgraphRuns(config, dataset).flatMap { run ->
-                val sizes = run.sizes ?: config.datasets[dataset]!!.sizes
+                val sizes = runSizes(run.sizes, config.datasets[dataset]!!.sizes)
                 val setupNames = run.setups ?: config.defaults.setups
                 val threads = run.threads?.map { it.toInt() } ?: config.defaults.threads
                 sizes.flatMap { rawSize -> setupNames.flatMap { setupName -> threads.map { Triple(normalizeSize(rawSize), setupName, it) } } }
@@ -134,7 +138,7 @@ class TestConfig {
                 config.datasets.filter { (datasetName, _) -> datasetName == dataset }.forEach { (datasetName, datasetConfig) ->
                     matrixFromConfig(
                         dataset = datasetName,
-                        sizes = run.sizes ?: datasetConfig.sizes,
+                        sizes = runSizes(run.sizes, datasetConfig.sizes),
                         setups = selectedSetups,
                         threads = threads,
                         modes = modes,
