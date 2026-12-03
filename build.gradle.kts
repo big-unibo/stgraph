@@ -33,6 +33,8 @@ tasks.withType<Test>().configureEach {
     )
     testLogging {
         events("passed", "skipped", "failed")
+        // The whole stack trace of a failure in the console, not only its first line
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
     useJUnitPlatform()
     maxHeapSize = "64g"
