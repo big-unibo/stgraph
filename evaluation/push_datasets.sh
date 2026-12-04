@@ -6,7 +6,7 @@
 #   -u <user>: the user on the machines (a host given as user@host keeps its own user)
 #   -p <folder>: a folder to copy, relative to the repository (repeatable; default: datasets/original)
 #   REMOTE_DIR: the repository on the machines (default: ~/stgraph)
-# Login with the ssh key (add-key.sh): no password. scp copies every file again and deletes nothing on the machines.
+# Login with the ssh key (push_ssh_key.sh): no password. scp copies every file again and deletes nothing on the machines.
 set -euo pipefail
 
 USER_NAME=""

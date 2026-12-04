@@ -1,8 +1,8 @@
 # STGraph evaluation
 
-This folder holds the evaluation of STGraph and of its competitors on SmartBench, for the paper:
+This folder holds the evaluation of STGraph and of its competitors on SmartBench, MIMIC-IV and PeMS, for the paper:
 
-- Francia, Matteo, Golfarelli Matteo, and Pasini Manuele. "STGraph - A something for someone". Submitted to **somewhere** (2025).
+- Francia, Matteo, Golfarelli Matteo, and Pasini Manuele. "STGraph: A Multistore for Spatio-Temporal Property Graphs and Time-Series Data". Under review (2026).
 
 It was the STGraph-evaluation repository, imported with its history. Ingestion and queries of STGraph, Neo4j, PGAge and
 Graphix are Kotlin code of this repository; AeonG and HyGraph run in their own containers.
@@ -14,12 +14,11 @@ Graphix are Kotlin code of this repository; AeonG and HyGraph run in their own c
 | `evaluation/architectures/<system>/` | Deploy of each system: `docker-compose.yaml`, `Dockerfile`, configuration (`conf/`) |
 | `src/test/kotlin/it/unibo/tests/evaluation/` | The evaluation (`Evaluation.kt`): configuration, download, deploy, progress log |
 | `src/test/kotlin/it/unibo/tests/systems/` | Connections and timed queries of Neo4j, PGAge and Graphix, shared by SmartBench and MIMIC-IV |
-| `src/test/kotlin/it/unibo/tests/smartbench/SmartBenchEvaluation.kt`, `src/test/kotlin/it/unibo/tests/synth/SynthEvaluation.kt` | Ingestion and queries of each system on SmartBench, and of STGraph on the synthetic dataset (on `DatasetEvaluation.kt`) |
-| `src/test/kotlin/it/unibo/tests/smartbench/loaders/` | One loader per system on a shared skeleton (`SmartBenchLoader.kt`) |
-| `src/test/resources/queries/<dataset>/<system>/` | The queries of the competitors, as templates; `INCONSISTENCIES.txt`: their differences from STGraph and the differences of the loaders from the original Python code |
-| `results/` | The results of every system, AeonG and HyGraph included: `dt_graph/` (`ingestion_time/ingestion_statistics.csv`, `query_time/query_statistics.csv`); the archives, not updated by the runs: `paper/` (the data of the article) and `rebuttal/` (the data of the article and the runs of the rebuttal, from the repository STGraph-evaluation) |
-| `evaluation/postprocessing/STGraph.ipynb` | The figures and tables, of the archive set by `archive` (default: `rebuttal`; `None` for the current runs), in `evaluation/figures/<archive>/` (`current/` for the current runs) |
-| `evaluation/stats.ipynb` | Exploration of the MIMIC-IV subjects and time series |
+| `src/test/kotlin/it/unibo/tests/{smartbench,mimic,pems}/*Evaluation.kt`, `src/test/kotlin/it/unibo/tests/synth/SynthEvaluation.kt` | Ingestion and queries of each system on SmartBench, MIMIC-IV and PeMS, and of STGraph on the synthetic dataset (on `DatasetEvaluation.kt`) |
+| `src/test/kotlin/it/unibo/tests/{smartbench,mimic,pems}/loaders/` | One loader per system and dataset (SmartBench: on a shared skeleton, `SmartBenchLoader.kt`) |
+| `src/test/resources/queries/<dataset>/<system>/` | The queries of the competitors, as templates |
+| `results/` | The results of every system, AeonG and HyGraph included: `dt_graph/` (the runs of this machine: `ingestion_time/ingestion_statistics.csv`, `query_time/query_statistics.csv`); `merged/` (the data of the article: the runs of every machine, collected by `collect_results.sh`, and the scale-out of `scaleout/`); the archives of earlier runs, not updated: `paper/` and `rebuttal/` (from the repository STGraph-evaluation) |
+| `evaluation/STGraph.ipynb` | The figures of the article, from `results/merged/`, in `evaluation/figures/merged/` (see [`README_STGraph.md`](README_STGraph.md)) |
 | `evaluation/.devcontainer/` | The devcontainer of the notebooks (Python, `evaluation/requirements.txt`), opening the folder `evaluation` (the whole repository is mounted in `/home`); `.devcontainer/` in the repository root is the one of STGraph (Java, Gradle) |
 
 ## Systems
@@ -51,7 +50,7 @@ replication.
 | System | Graph | Time series | Indexes                                                                                                                                                                             |
 |--------|-------|-------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | STGraph | in-memory graph store: one node per entity and per time series | AsterixDB dataset of the events | primary key `(tsid, _id)` of the events; R-tree on the event location, built after the ingestion                                                                                    |
-| Graphix | one dataset per collection (the WKT locations stored as 2D geometries, while STGraph keeps them as strings, see `INCONSISTENCIES.txt`), and `TimeSeries` with one record per series; graph `SmartBench` defined as views over them and over `Observations`, with the model of STGraph: sensor `-[hasTemperature]->` series (`Temperature`) `-[hasTS]->` events (`TemperatureEvent`) | dataset `Observations`: the events of STGraph (same type and records), loaded through the same socket data feed; the vertices `TemperatureEvent` and the edges `hasTS` | primary key `id` of every entity dataset and of `TimeSeries`; primary key `(tsid, _id)` of `Observations`, as STGraph, used by the joins between vertices and edges (`graphix.evaluation.prefer-indexnl`, see Query planning below); R-tree on `Observations.location`, built after the ingestion |
+| Graphix | one dataset per collection (the WKT locations stored as 2D geometries, while STGraph keeps them as strings), and `TimeSeries` with one record per series; graph `SmartBench` defined as views over them and over `Observations`, with the model of STGraph: sensor `-[hasTemperature]->` series (`Temperature`) `-[hasTS]->` events (`TemperatureEvent`) | dataset `Observations`: the events of STGraph (same type and records), loaded through the same socket data feed; the vertices `TemperatureEvent` and the edges `hasTS` | primary key `id` of every entity dataset and of `TimeSeries`; primary key `(tsid, _id)` of `Observations`, as STGraph, used by the joins between vertices and edges (`graphix.evaluation.prefer-indexnl`, see Query planning below); R-tree on `Observations.location`, built after the ingestion |
 | Neo4j | the JSON dataset of the other systems: one node per entity, one relationship `has<Field>` per reference (through the driver on xsmall and small, in batches of 10 events; CSV files imported with `neo4j-admin` from medium on, and on every size in the CI, where `CI=true`) | one `Temperature` node per event, linked to its sensor | range index on `Temperature.timestamp`, built after the ingestion; the label and relationship-type lookup indexes that Neo4j creates by itself |
 | PGAge | AGE graph `smartbench_<size>`: one vertex per entity, and one per series (its first event) | TimescaleDB hypertable `smartbench_<size>.measurements` (in the schema of the graph): `INSERT`s in batches of 10 rows on xsmall and small, `COPY` in batches of 20,000 from medium on and on every size in the CI (`CI=true`) | the TimescaleDB index on `time` (no primary key, as the range index of Neo4j) and GiST on `location`, both built after the ingestion; none on the graph                                         |
 | AeonG | the Cypher dump of the graph of Neo4j (see below) | one `Temperature` node per sensor, updated by each event (one statement, one version per event) | those of its scripts                                                                                                                                                                 |
@@ -82,7 +81,7 @@ event is read once, as the edge `hasTS` and as the vertex `TemperatureEvent`, in
 the events of a series are read through the primary key `(tsid, _id)` of `Observations`). Without them, every join is
 a hash join on scans: the optimizer of the last release of Graphix has no cost-based optimizer, despite its
 documentation (its rule set leaves out the CBO rules of AsterixDB), so `prefer-indexnl` applies to every join between
-vertices and edges, whatever its cost (see `INCONSISTENCIES.txt`). The queries have no hints.
+vertices and edges, whatever its cost. The queries have no hints.
 
 ### Measurement
 
@@ -96,15 +95,14 @@ vertices and edges, whatever its cost (see `INCONSISTENCIES.txt`). The queries h
 Every Kotlin loader shares these boundaries (`SmartBenchLoader.kt`). One difference is forced by the engine of Graphix:
 its AsterixDB stores the last, partial frame of a data feed only when the feed stops (the AsterixDB of STGraph stores
 it with the feed open), so each Graphix worker closes its feed before waiting for its last event, once AsterixDB has
-read its whole stream; the close is still index time. The differences of the queries and of the loaders from STGraph
-and from the original Python code are listed in `src/test/resources/queries/smartbench/INCONSISTENCIES.txt`.
+read its whole stream; the close is still index time.
 
 ### Endpoints
 
 | System | Endpoint |
 |--------|----------|
 | STGraph | the setups of `test_config.yml` (AsterixDB query API on `localhost:19002`, data feeds on 10001-11000) |
-| Graphix | query API on `localhost:29002`, data feeds on 11001-11010 (host ports in `evaluation/architectures/graphix/.env`, from its `.env.example`) |
+| Graphix | query API on `localhost:29002`, data feeds on 11001-11010 (`GRAPHIX_UI_API_PORT` sets the host port of the query API) |
 | Neo4j | `bolt://localhost:7687`, no authentication |
 | PGAge | `localhost:5432`, database `smartbench_eval`, graph `smartbench_<size>` |
 
@@ -162,8 +160,8 @@ added to `results/dt_graph/` as they come, as those of the other systems (`model
 `resources.aeong.conf`: `conf/`, with `cpus: 1`, or `conf-free/`, the default).
 
 For each dataset, size and system, one system at a time, a run:
-1. checks that its data is there (it never downloads: `./downloadDataset.sh`, on request): SmartBench, the JSON
-   dataset of every system (`datasets/original/smartbench/<size>`); MIMIC-IV and PeMS, the local copy of the size
+1. checks that its data is there: SmartBench, the JSON
+   dataset of every system, downloaded if missing (`download: true`, the default) (`datasets/original/smartbench/<size>`); MIMIC-IV and PeMS, the local copy of the size
    (`datasets/original/<dataset>/cache/<size>`), otherwise the PostgreSQL of `datasets.<dataset>`, from which the
    loaders build it (an error if it does not hold the dataset);
 2. starts the system (`docker compose up -d`) and waits until it answers;
@@ -221,7 +219,7 @@ while Neo4j and PostgreSQL keep their small caches and rely on the cache of the 
 (outside Docker) takes the default heap of the JVM. The two partitions of AsterixDB and Graphix are not those of
 `conf/`: their data are loaded in another folder (e.g., `volumes` per partitioning).
 
-The datasets are SmartBench (every system) and the synthetic dataset (STGraph, with the loader and the queries of its
+The datasets are SmartBench, MIMIC-IV and PeMS (every system) and the synthetic dataset (STGraph, with the loader and the queries of its
 tests; `queries.ids` selects their families, e.g., `SynthFilter`). STGraph runs its reference loader (`SmartBenchDataLoader`) and queries. AeonG and HyGraph load and query inside
 their container, with the parameters passed as environment variables and the sizes of the original evaluation (small,
 medium -> large, large -> big). The progress (parameters, ingestion and queries of each system) is printed with the
@@ -241,7 +239,7 @@ read for its subjects and time series):
 1. Copy the ssh key, to log in and copy without a password (asks each machine's password once; `-k` for another key,
    by default `~/.ssh/id_rsa.pub`):
    ```bash
-   evaluation/push-ssh-key.sh -k ~/.ssh/id_rsa.pub -u mfrancia 192.168.30.101 192.168.30.102
+   evaluation/push_ssh_key.sh -k ~/.ssh/id_rsa.pub -u mfrancia 192.168.30.101 192.168.30.102
    ```
    `scp` (steps 2 and 4) offers only the keys with the default names (`id_rsa`, `id_ed25519`, ...): with another name,
    add it to `~/.ssh/config`:
@@ -270,10 +268,10 @@ read for its subjects and time series):
    tail -f evaluation.log
    ```
    To give each machine its own systems and configuration without editing its `test_config.yml`, list them in
-   `evaluation/machines.txt` (`<host> <systems> <limited|free> [label]`) and write and copy their configurations from
+   `config_machines.txt` (`<host> <systems> <limited|free> [label]`) and write and copy their configurations from
    the local one (`-n`: only print them; `-r`: also start `./gradlew evaluate` on each machine, after the checks above):
    ```bash
-   evaluation/configure_machines.sh -u mfrancia -r evaluation/machines.txt
+   evaluation/configure_machines.sh -u mfrancia -r evaluation/config_machines.txt
    ```
 4. Collect the results while they run: every 5 minutes for 8 hours, into `results/machines/<host>/`, merged into
    `results/merged/` (Ctrl+C to stop):
@@ -302,13 +300,13 @@ active, then removes the stack and waits until its ports are free.
 
 ### Figures
 
-`evaluation/postprocessing/STGraph.ipynb` plots `results/` (`archive = None`) or the data of the article
-(`archive = "paper"`). It needs Python > 3.12, a Jupyter kernel, the dependencies of `evaluation/requirements.txt` and
+`evaluation/STGraph.ipynb` plots the data of the article (`results/merged/`): see
+[`README_STGraph.md`](README_STGraph.md). It needs Python > 3.12, a Jupyter kernel, the dependencies of `evaluation/requirements.txt` and
 the Times New Roman font.
 
 ## References
 
-- [STGraph](https://github.com/w4bo/dt-graph)
+- [STGraph](https://github.com/big-unibo/stgraph)
 - [AeonG](https://github.com/ManuelePasini/AeonG)
 - [HyGraph](https://github.com/dbs-leipzig/HyGraph-package)
 - [Graphix](https://github.com/graphix-asterixdb/package)

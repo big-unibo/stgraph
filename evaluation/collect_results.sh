@@ -11,7 +11,7 @@
 #   REMOTE_DIR: the repository on the machines (default: ~/stgraph)
 #   e.g.: evaluation/collect_results.sh -u mfrancia 192.168.30.103 192.168.30.104
 #         evaluation/collect_results.sh -l -i 300 -d 28800 -u mfrancia 192.168.30.103   (every 5 minutes for 8 hours)
-# Login with the ssh key (add-key.sh): no password.
+# Login with the ssh key (push_ssh_key.sh): no password.
 #
 # For each host, its results/ folder is copied with scp into results/machines/<host>/, overwriting the previous copy
 # (the evaluation only appends to its result files, so the last copy holds every row); then the statistics of all the

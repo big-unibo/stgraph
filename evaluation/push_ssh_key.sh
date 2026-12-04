@@ -2,9 +2,9 @@
 # Push your SSH public key to the authorized_keys of one or more remote hosts.
 #
 # Usage:
-#   ./push-ssh-key.sh [-k ~/.ssh/id_ed25519.pub] [-u user] [-p port] host
-#   ./push-ssh-key.sh -u mfrancia host1 host2 user@host3:2222
-#   ./push-ssh-key.sh hosts.txt
+#   ./push_ssh_key.sh [-k ~/.ssh/id_ed25519.pub] [-u user] [-p port] host
+#   ./push_ssh_key.sh -u mfrancia host1 host2 user@host3:2222
+#   ./push_ssh_key.sh hosts.txt
 #
 # hosts.txt: one host per line, as  host | user@host | user@host:port
 # Blank lines and lines starting with # are ignored.

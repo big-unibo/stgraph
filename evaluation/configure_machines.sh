@@ -18,7 +18,7 @@
 #   Swarm (config_scaleout_stgraph.txt, config_scaleout_graphix.txt); default: those of the local configuration.
 #   e.g.: 192.168.30.101 aeong   limited
 #         192.168.30.104 graphix free
-# Login with the ssh key (push-ssh-key.sh): no password.
+# Login with the ssh key (push_ssh_key.sh): no password.
 set -uo pipefail
 
 USAGE="Usage: $0 [-u <user>] [-c <config>] [-n] [-r] <machines file>"

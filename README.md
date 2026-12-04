@@ -16,7 +16,7 @@ The repository contains:
 - core graph abstractions for nodes, relationships, properties, paths, labels, and time-series managers;
 - in-memory, persistent in-memory, RocksDB, and AsterixDB-backed implementations;
 - a Kotlin query model with temporal filtering, joins, spatial predicates, aggregation, and time-series pushdown;
-- ingestion and query workloads for CI, SmartBench, MIMIC-IV, and synthetic datasets;
+- ingestion and query workloads for CI, SmartBench, MIMIC-IV, PeMS, and synthetic datasets;
 - Docker deploys of AsterixDB and of the PostgreSQL of MIMIC-IV, and the evaluation against the competitors (`evaluation/`);
 - committed CSV outputs from selected experiment runs.
 
@@ -32,9 +32,8 @@ The repository contains:
 |-- run.sh                              CI/artifact reproduction script
 |-- datasets/
 |   `-- init-mimic-pg.sh                PostgreSQL init script that restores a local MIMIC-IV dump
-|-- evaluation/                         SmartBench evaluation of the competitors: deploys, results, notebooks
-|-- results/                            Committed benchmark result CSVs (results/paper: data of the article)
-|-- src/main/deploy/asterixdb/          Cluster-oriented AsterixDB/data-source compose files
+|-- evaluation/                         Evaluation against the competitors: deploys, scripts, the notebook of the figures
+|-- results/                            Committed result CSVs (results/merged: the data of the article)
 |-- src/main/kotlin/it/unibo/graph/
 |   |-- interfaces/                     Graph, element, property, path, label, TS, and TSManager APIs
 |   |-- query/                          Query steps, filters, comparisons, aggregation, and execution model
@@ -55,6 +54,7 @@ The repository contains:
     |-- evaluation/                     Evaluation against the competitors (./gradlew evaluate)
     |-- smartbench/                     SmartBench workloads and loaders (STGraph and competitors)
     |-- mimic/                          MIMIC-IV ingestion/query workloads and loaders
+    |-- pems/                           PeMS ingestion/query workloads and loaders
     |-- systems/                        Connections and timed queries of the competitors (Neo4j, PGAge, Graphix)
     `-- synth/                          Synthetic ingestion/query workloads, loaders, and query definitions
 ```
@@ -168,13 +168,13 @@ It:
 
 ## Reproducing The Results
 
-The evaluation compares STGraph with Neo4j, PGAge (PostgreSQL with TimescaleDB, PostGIS and Apache AGE), Graphix, AeonG and HyGraph on SmartBench. Every system runs in a container, without CPU or memory limits unless the `resources` section of `test_config.yml` sets them (the single-core comparison of the paper: `cpus: 1` for each; AeonG and HyGraph are always limited to one core, shared with their client), and is configured with the least parallelism it allows. One system at a time, the evaluation checks the data (SmartBench: downloaded if missing; MIMIC-IV and PeMS: their local copy, otherwise their PostgreSQL, never downloaded), starts the system, loads the data, runs the queries (each on its time window for the size) and stops the system:
+The evaluation compares STGraph with Neo4j, PGAge (PostgreSQL with TimescaleDB, PostGIS and Apache AGE), Graphix, AeonG and HyGraph on SmartBench, MIMIC-IV and PeMS. Every system runs in a container, without CPU or memory limits unless the `resources` section of `test_config.yml` sets them (the single-core comparison of the paper: `cpus: 1` and the configuration `conf/`, with the least parallelism the system allows; AeonG and HyGraph share their container with their client). One system at a time, the evaluation checks the data (SmartBench: downloaded if missing; MIMIC-IV and PeMS: their local copy, otherwise their PostgreSQL, never downloaded), starts the system, loads the data, runs the queries (each on its time window for the size) and stops the system:
 
 ```bash
 ./gradlew evaluate   # every combination of the evaluation section of test_config.yml
 ```
 
-The results are appended to `results/` and plotted by `evaluation/postprocessing/STGraph.ipynb`. The setup of every system (versions, configuration files, data model and indexes, parallelism) and the reproduction steps are described in [`evaluation/README.md`](evaluation/README.md).
+The results are appended to `results/` and plotted by `evaluation/STGraph.ipynb` (see [`evaluation/README_STGraph.md`](evaluation/README_STGraph.md)). The setup of every system (versions, configuration files, data model and indexes, parallelism) and the reproduction steps are described in [`evaluation/README.md`](evaluation/README.md).
 
 ## Datasets
 
@@ -199,7 +199,7 @@ The dataset helper downloads inputs into `datasets/original/<dataset>` and extra
 ./downloadDataset.sh mimic xsmall.dump
 ```
 
-The evaluation never downloads: a missing input stops it, with the `./downloadDataset.sh` command to fetch it.
+The evaluation downloads a missing SmartBench size (`download: true`, the default); MIMIC-IV and PeMS are never downloaded: they are read from their local copy or from their PostgreSQL (below).
 
 MIMIC-IV and PeMS are read from their PostgreSQL (`datasets.mimic` and `datasets.pems` of `test_config.yml`) once per
 size, into a local copy that every later load reads instead (`datasets/original/<dataset>/cache/<size>`). To write the
@@ -237,6 +237,6 @@ See `src/test/kotlin/it/unibo/tests/ci/TestKotlin.kt` for compact executable exa
 
 ## Results
 
-Committed experiment outputs live under `results/`, including ingestion and query statistics CSVs. `results/paper/` archives the experimental data of the article; the notebook `evaluation/postprocessing/STGraph.ipynb` plots either the current results or that archive (see `evaluation/README.md`).
+Committed experiment outputs live under `results/`, including ingestion and query statistics CSVs. `results/merged/` holds the data of the article (the runs of every machine, collected by `evaluation/collect_results.sh`, and the scale-out of `results/scaleout/`), plotted by the notebook `evaluation/STGraph.ipynb` (see [`evaluation/README_STGraph.md`](evaluation/README_STGraph.md)); `results/paper/` and `results/rebuttal/` archive earlier runs.
 
 Generated heavyweight datasets, graph dumps, local benchmark configs, and AsterixDB runtime data should remain outside version control.

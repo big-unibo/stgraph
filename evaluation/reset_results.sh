@@ -9,7 +9,7 @@
 #   -u <user>: the user on the machines (a host given as user@host keeps its own user)
 #   REMOTE_DIR: the repository on the machines (default: ~/stgraph)
 #   e.g.: evaluation/reset_results.sh -u mfrancia 192.168.30.101 192.168.30.102
-# Login with the ssh key (push-ssh-key.sh): no password. Run it when no evaluation is running on the machines.
+# Login with the ssh key (push_ssh_key.sh): no password. Run it when no evaluation is running on the machines.
 set -uo pipefail
 
 USAGE="Usage: $0 [-u <user>] <host> [<host> ...]"
