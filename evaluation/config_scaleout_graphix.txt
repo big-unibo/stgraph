@@ -1,0 +1,5 @@
+# The scale-out of Graphix (see configure_machines.sh): from a manager of the Swarm (its host), on the clusters of
+# the setups (deployed on the Swarm by each run), labelled scaleout (graphix_scaleout: apart from the single-machine runs)
+# <manager> <system> <limited|free> <label> <setups>
+192.168.30.102 graphix free scaleout c2
+192.168.30.106 graphix free scaleout c4

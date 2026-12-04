@@ -131,8 +131,8 @@ class MemoryGraphACID(
     }
 
     override fun close() {
-        flushToDisk()
-        super.close()
+        // RocksDB closed (and its lock released) even if the flush fails
+        try { flushToDisk() } finally { super.close() }
     }
 }
 
