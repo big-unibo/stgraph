@@ -7,8 +7,6 @@ Usage: merge_results.py <machines folder> <output folder>
 results/ folder of each machine, are merged into <output folder>/ingestion_statistics.csv and query_statistics.csv: the
 columns matched by name (files written before a column was added leave it empty), plus a column machine (the name of
 the folder of the machine). A row present twice (same test_id, e.g., the same file copied twice) is kept once.
-Also the results of results/scaleout (the scale-out of STGraph and Graphix on Docker Swarm, models <system>_scaleout:
-ingestion_statistics.csv and query_statistics.csv, without the dt_graph folders), as the machine scaleout.
 """
 import csv
 import os
@@ -21,17 +19,13 @@ FILES = [
 ]
 
 
-# Results kept in the repository, outside the machines: their folder, with the files directly in it
-EXTRA = {"scaleout": os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results", "scaleout")}
-
-
 def merge(machines_dir: str, output_dir: str) -> None:
     os.makedirs(output_dir, exist_ok=True)
     machines = sorted(d for d in os.listdir(machines_dir) if os.path.isdir(os.path.join(machines_dir, d)))
     for rel in FILES:
         columns, rows, seen = [], [], set()
-        for machine in machines + [m for m in EXTRA if m not in machines]:
-            path = os.path.join(EXTRA[machine], os.path.basename(rel)) if machine in EXTRA else os.path.join(machines_dir, machine, rel)
+        for machine in machines:
+            path = os.path.join(machines_dir, machine, rel)
             if not os.path.isfile(path):
                 continue
             with open(path, newline="") as f:
