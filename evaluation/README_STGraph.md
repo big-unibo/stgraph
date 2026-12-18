@@ -39,10 +39,10 @@ runs of `results/scaleout/` (models `<system>_scaleout`). The `configuration` co
 | Cells | Content |
 |-------|---------|
 | Merging evaluation systems results | Loads the CSV files; fills the configuration of the old runs (from the machine); one id per query in every system (Q1, Q2, ...); for PeMS, only the queries Q1, Q2, Q3, Q5, Q8, Q9, renamed Q1-Q6 (the workload of the paper) |
-| Generating figures | Helpers (LaTeX tables, cleaning) and the style of the older figures |
+| Generating figures | The colors of the charts |
 | Comparison with the competitors | The definitions of the charts (`stgraph_table`) and the tables of the comparison: median time per configuration, system, dataset and size (ingestion, storage) or query, with the predictions of Large (below) |
 | Comparison: ingestion and storage | The ingestion and storage charts |
-| Scale-out | The scale-out runs of STGraph and Graphix on 1, 2 and 4 machines, also as LaTeX tables |
+| Scale-out | The scale-out runs of STGraph and Graphix on 1, 2 and 4 machines |
 | Comparison: queries | The query charts (single machine and scale-out) |
 | STGraph alone | The charts of the query modes, threads and machines |
 
