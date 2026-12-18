@@ -93,7 +93,7 @@ Every chart is a table:
   STGraph storage) in the comparison, so that a value > 1 is always in favor of STGraph (or of QueryTSOpt, more
   threads, more machines);
 - **color**: red if the cell is faster (or smaller) than its baseline, blue if slower, gray if the same (ratio between
-  0.9 and 1.1); two times that show the same value (e.g., both 0.01 s, the resolution of the timer) are the same
+  0.99 and 1.01); two times that show the same value (e.g., both 0.01 s, the resolution of the timer) are the same
   (×1.00);
 - **bold**: the fastest value of each group (never a predicted value);
 - **hatched**: a missing value (a system or a size not run), or a "Med." cell with no ratio (the baselines);
