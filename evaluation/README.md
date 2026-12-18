@@ -18,7 +18,7 @@ Graphix are Kotlin code of this repository; AeonG and HyGraph run in their own c
 | `src/test/kotlin/it/unibo/tests/{smartbench,mimic,pems}/loaders/` | One loader per system and dataset (SmartBench: on a shared skeleton, `SmartBenchLoader.kt`) |
 | `src/test/resources/queries/<dataset>/<system>/` | The queries of the competitors, as templates |
 | `results/` | The results of every system, AeonG and HyGraph included: `dt_graph/` (the runs of this machine: `ingestion_time/ingestion_statistics.csv`, `query_time/query_statistics.csv`); `merged/` (the data of the article: the runs of every machine, collected by `collect_results.sh`, and the scale-out of `scaleout/`); the archives of earlier runs, not updated: `paper/` and `rebuttal/` (from the repository STGraph-evaluation) |
-| `evaluation/STGraph.ipynb` | The figures of the article, from `results/merged/`, in `evaluation/figures/merged/` (see [`README_STGraph.md`](README_STGraph.md)) |
+| `evaluation/plot.ipynb` | The figures of the article, from `results/plot.csv` (one row per cell of the charts, written from `results/merged/` by `etl.ipynb`, not in the repository), in `evaluation/figures/merged/` (see [`README_plot.md`](README_plot.md)) |
 | `evaluation/.devcontainer/` | The devcontainer of the notebooks (Python, `evaluation/requirements.txt`), opening the folder `evaluation` (the whole repository is mounted in `/home`); `.devcontainer/` in the repository root is the one of STGraph (Java, Gradle) |
 
 ## Systems
@@ -300,8 +300,8 @@ active, then removes the stack and waits until its ports are free.
 
 ### Figures
 
-`evaluation/STGraph.ipynb` plots the data of the article (`results/merged/`): see
-[`README_STGraph.md`](README_STGraph.md). It needs Python > 3.12, a Jupyter kernel, the dependencies of `evaluation/requirements.txt` and
+`evaluation/plot.ipynb` plots the data of the article (`results/plot.csv`): see
+[`README_plot.md`](README_plot.md). It needs Python > 3.12, a Jupyter kernel, the dependencies of `evaluation/requirements.txt` and
 the Times New Roman font.
 
 ## References

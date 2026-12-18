@@ -174,7 +174,7 @@ The evaluation compares STGraph with Neo4j, PGAge (PostgreSQL with TimescaleDB, 
 ./gradlew evaluate   # every combination of the evaluation section of test_config.yml
 ```
 
-The results are appended to `results/` and plotted by `evaluation/STGraph.ipynb` (see [`evaluation/README_STGraph.md`](evaluation/README_STGraph.md)). The setup of every system (versions, configuration files, data model and indexes, parallelism) and the reproduction steps are described in [`evaluation/README.md`](evaluation/README.md).
+The results are appended to `results/` and plotted by `evaluation/plot.ipynb` from `results/plot.csv` (see [`evaluation/README_plot.md`](evaluation/README_plot.md)). The setup of every system (versions, configuration files, data model and indexes, parallelism) and the reproduction steps are described in [`evaluation/README.md`](evaluation/README.md).
 
 ## Datasets
 
@@ -237,6 +237,6 @@ See `src/test/kotlin/it/unibo/tests/ci/TestKotlin.kt` for compact executable exa
 
 ## Results
 
-Committed experiment outputs live under `results/`, including ingestion and query statistics CSVs. `results/merged/` holds the data of the article (the runs of every machine, collected by `evaluation/collect_results.sh`, and the scale-out of `results/scaleout/`), plotted by the notebook `evaluation/STGraph.ipynb` (see [`evaluation/README_STGraph.md`](evaluation/README_STGraph.md)); `results/paper/` and `results/rebuttal/` archive earlier runs.
+Committed experiment outputs live under `results/`, including ingestion and query statistics CSVs. `results/merged/` holds the data of the article (the runs of every machine, collected by `evaluation/collect_results.sh`, and the scale-out of `results/scaleout/`), summarized in `results/plot.csv` (one row per cell of the charts), plotted by the notebook `evaluation/plot.ipynb` (see [`evaluation/README_plot.md`](evaluation/README_plot.md)); `results/paper/` and `results/rebuttal/` archive earlier runs.
 
 Generated heavyweight datasets, graph dumps, local benchmark configs, and AsterixDB runtime data should remain outside version control.

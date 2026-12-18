@@ -1,4 +1,4 @@
-// The notebooks of the evaluation (postprocessing/STGraph.ipynb, stats.ipynb), as the devcontainer of the repository
+// The notebooks of the evaluation (plot.ipynb), as the devcontainer of the repository
 // STGraph-evaluation; open the folder evaluation (the one of STGraph, Java and Gradle, is in the repository root)
 {
     "name": "stgraph-evaluation",
