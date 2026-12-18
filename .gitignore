@@ -487,3 +487,6 @@ gradle-app.setting
 
 # The ETL of the charts (evaluation/README_plot.md): not in the repository
 evaluation/etl.ipynb
+# The charts of the paper (evaluation/plot.ipynb): the only tracked figures; those of the review letter are not
+!evaluation/figures/paper/*.pdf
+evaluation/figures/review/

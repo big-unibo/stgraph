@@ -51,7 +51,8 @@ How `etl.ipynb` computes it:
 
 ## Output
 
-The charts are written to `evaluation/figures/merged/comparison/` (PDF):
+The charts of the paper are written to `evaluation/figures/paper/` (PDF, tracked), those of the review letter (`_full`) to
+`evaluation/figures/review/` (not tracked):
 
 | File | Figure | Content |
 |------|--------|---------|
@@ -65,8 +66,6 @@ The charts are written to `evaluation/figures/merged/comparison/` (PDF):
 | `table_ingestion_storage_full.pdf` | Review letter | Ingestion (1 core and unconstrained) and storage, every size |
 | `table_bulk_full.pdf` | Review letter | The bulk loads of AGTS and Neo4j (Medium, Large) against the ingestion of STGraph |
 | `table_queries_full.pdf` | Review letter | Querying, 1 core and unconstrained, Large |
-
-The other files of `evaluation/figures/` are outputs of earlier versions of the notebook.
 
 ## How to read a chart
 
