@@ -63,7 +63,7 @@ The charts of the paper are written to `evaluation/figures/paper/` (PDF, tracked
 | `table_storage.pdf` | Paper: storage | The systems against STGraph (baseline), Large |
 | `table_queries.pdf` | Paper: querying | The systems against STGraph (baseline), unconstrained, Large |
 | `table_scaleout.pdf`, `table_scaleout_pems.pdf` | Paper: scale-out | STGraph (baseline) and Graphix on 2 and 4 machines, Large: MIV and SB, PeMS (side by side in the paper) |
-| `table_ingestion_storage_full.pdf` | Review letter | Ingestion (1 core and unconstrained) and storage, every size |
+| `table_ingestion_full.pdf` | Review letter | Ingestion, 1 core and unconstrained, every size |
 | `table_queries_full.pdf` | Review letter | Querying, 1 core and unconstrained, Large |
 
 ## How to read a chart
