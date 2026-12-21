@@ -1,3 +1,27 @@
+## [1.0.1](https://github.com/big-unibo/stgraph/compare/1.0.0...1.0.1) (2026-12-21)
+
+### Documentation
+
+* clarify full dataset sources ([0959239](https://github.com/big-unibo/stgraph/commit/09592391016b866e5a6ddf07fa9ab0f04e482844))
+* clarify full dataset sources ([7588b81](https://github.com/big-unibo/stgraph/commit/7588b8133d159d349f15541f6801acc80e1bcea0))
+* revise STGraph project description in README ([f707af1](https://github.com/big-unibo/stgraph/commit/f707af1e4c680d0e72364c7fe20858700b0c2638))
+
+### Build and continuous integration
+
+* add run script ([bcc9ce5](https://github.com/big-unibo/stgraph/commit/bcc9ce5b60b30630e51335ca1e0a7eb1f80375b5))
+* adding postgres for testing mimic small ([1b78f3e](https://github.com/big-unibo/stgraph/commit/1b78f3e3a52173c6bfc07577b97a2aa0b32d2a67))
+* adding postgres for testing mimic small ([2c0badf](https://github.com/big-unibo/stgraph/commit/2c0badfee614361b959bcd843da649e26703baf1))
+* adding synth dataset to tests ([9dee781](https://github.com/big-unibo/stgraph/commit/9dee781879554cd4eac1166ab80ac5329c37ac86))
+* fix run script ([c386ead](https://github.com/big-unibo/stgraph/commit/c386eada09f4334630334f1c5bd228601db0e525))
+* test benchmark and mimic ([359d5e1](https://github.com/big-unibo/stgraph/commit/359d5e122415d0f1d818afbf7fbed46d1d93e8fb))
+* working on ci ([af1befe](https://github.com/big-unibo/stgraph/commit/af1befe58ab171f7f54ca11ce7232bca7d4244b4))
+
+### General maintenance
+
+* remove renovate configuration ([9cda0e1](https://github.com/big-unibo/stgraph/commit/9cda0e102a8edb9396f34d6e646b0d0276d1a03c))
+* update readme.md ([79f52c1](https://github.com/big-unibo/stgraph/commit/79f52c1bcb5e9f35ec507a5d9407706e5189a0df))
+* update the readme ([4b168fd](https://github.com/big-unibo/stgraph/commit/4b168fdd53e319a356bc584e2af42847b681e2f5))
+
 ## 1.0.0 (2026-07-31)
 
 ### Bug Fixes
