@@ -1,3 +1,0 @@
-[submodule "src/main/generator/smart_benchmark"]
-	path = src/main/generator/smart_benchmark
-	url = https://github.com/ManuelePasini/smart_benchmark.git

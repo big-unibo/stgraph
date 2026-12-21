@@ -1,15 +1,3 @@
-outputs/*.csv
-results/dummy.pdf
-metastore_db/
-db_*
-*.log
-*.dat
-.kotlin/
-/asterix_data
-datasets/**
-test_config.yml
-mimic-iv_subjectids_tsids.csv
-
 # These are useless since we use gradle import
 .idea/
 .idea/artifacts
@@ -479,3 +467,26 @@ gradle-app.setting
 **/build/
 
 # End of https://www.toptal.com/developers/gitignore/api/java,macos,linux,gradle,eclipse,windows,intellij,python,venv,maven,libreoffice,microsoftoffice
+
+evaluation/**/*.pdf
+evaluation/**/*.svg
+evaluation/id_rsa.pub
+outputs/*.csv
+results/dummy.pdf
+results/machines/
+results/dt_graph/
+results/merged/
+results/scaleout/
+results/plot.csv
+metastore_db/
+db_*
+*.log
+*.dat
+.kotlin/
+/asterix_data
+datasets/**
+test_config.yml
+mimic-iv_subjectids_tsids.csv
+evaluation/etl.ipynb
+# The charts of plot.ipynb
+evaluation/figures/
