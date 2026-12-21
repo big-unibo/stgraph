@@ -10,8 +10,7 @@ complete it, and selects the runs of every chart.
 ## Running it
 
 From any folder of the repository (the notebook looks for the repository root, the first folder with
-`settings.gradle.kts`), with Python > 3.12, a Jupyter kernel and the dependencies of `requirements.txt` (the
-devcontainer of `evaluation/.devcontainer/` has them):
+`settings.gradle.kts`), with Python > 3.12, a Jupyter kernel and the dependencies of `requirements.txt`:
 
 ```bash
 pip install -r evaluation/requirements.txt
@@ -51,8 +50,8 @@ How `etl.ipynb` computes it:
 
 ## Output
 
-The charts of the paper are written to `evaluation/figures/paper/` (PDF, tracked), those of the review letter (`_full`) to
-`evaluation/figures/review/` (not tracked):
+The charts of the paper are written to `evaluation/figures/paper/` (PDF), those of the review letter (`_full`) to
+`evaluation/figures/review/` (neither tracked):
 
 | File | Figure | Content |
 |------|--------|---------|

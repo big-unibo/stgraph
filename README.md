@@ -26,7 +26,6 @@ The repository contains:
 .
 |-- build.gradle.kts                    Gradle build, Kotlin/JVM 17 toolchain, dependencies, test settings
 |-- settings.gradle.kts                 Gradle project name and build scan configuration
-|-- Dockerfile                          Development/evaluation image that builds the project without tests
 |-- docker-compose.yaml                 Local AsterixDB and PostgreSQL services used by tests/workloads
 |-- downloadDataset.sh                  SmartBench and MIMIC-IV dataset downloader/extractor
 |-- run.sh                              CI/artifact reproduction script

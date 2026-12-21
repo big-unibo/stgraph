@@ -488,5 +488,5 @@ datasets/**
 test_config.yml
 mimic-iv_subjectids_tsids.csv
 evaluation/etl.ipynb
-!evaluation/figures/paper/*.pdf
-evaluation/figures/review/
+# The charts of plot.ipynb
+evaluation/figures/
