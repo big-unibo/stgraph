@@ -25,14 +25,14 @@ paper, and a sans-serif font for the dataset names (`\textsf` in the paper).
 
 | Column | Content |
 |--------|---------|
-| `experiment` | `ingestion`, `storage`, `query` (the comparison with the competitors), `bulk` (the bulk loads of AGTS and Neo4j), `scaleout` (STGraph and Graphix on 1, 2 and 4 machines), `stgraph` (STGraph alone: query modes, threads, machines) |
+| `experiment` | `ingestion`, `storage`, `query` (the comparison with the competitors), `scaleout` (STGraph and Graphix on 1, 2 and 4 machines), `stgraph` (STGraph alone: query modes, threads, machines) |
 | `configuration` | `conf` (every system limited to one core, STGraph with 1 thread: "1 core") or `conf-free` (no CPU or memory limit, STGraph with 16 threads: "unconstrained"); empty for `scaleout` and `stgraph` |
 | `system` | STGraph, AGTS, AeonG, Graphix, HyGraph, Neo4j |
 | `mode` | `NAIVE` (ExpandTS) or `OPTIMIZED` (ExpandTSOpt), for `stgraph` |
 | `threads`, `machines` | for `stgraph` (and `machines` for `scaleout`) |
 | `dataset` | `mimic` (MIV), `smartbench` (SB), `pems` (PeMS) |
 | `size` | S, M, L, XL |
-| `queryid` | Q1, Q2, ... (empty for `ingestion`, `storage`, `bulk`) |
+| `queryid` | Q1, Q2, ... (empty for `ingestion` and `storage`) |
 | `value` | the median time of the runs of the cell (s; `storage`: MB) |
 | `predicted` | whether `value` is predicted (the Large size of a system that did not complete it) |
 
@@ -43,7 +43,7 @@ How `etl.ipynb` computes it:
 - a system that did not complete Large is predicted, linearly in the number of events, from its median times on
   Small and Medium; the captions of the paper list the predicted cells;
 - AGTS and Neo4j stream the events one at a time only on Small: from Medium on they are bulk loaded (`COPY`,
-  `neo4j-admin import`), so their `ingestion` is only on Small, and their bulk loads are the experiment `bulk`;
+  `neo4j-admin import`), so their `ingestion` is only on Small;
 - HyGraph runs only unconstrained (in memory, no 1-core configuration);
 - PeMS: only the queries Q1, Q2, Q3, Q5, Q8, Q9 of the runs, renamed Q1-Q6 (the workload of the paper);
 - `scaleout`: Graphix from its scale-out runs (`results/scaleout/`), STGraph from its scale-out runs where available,
@@ -64,7 +64,6 @@ The charts of the paper are written to `evaluation/figures/paper/` (PDF, tracked
 | `table_queries.pdf` | Paper: querying | The systems against STGraph (baseline), unconstrained, Large |
 | `table_scaleout.pdf`, `table_scaleout_pems.pdf` | Paper: scale-out | STGraph (baseline) and Graphix on 2 and 4 machines, Large: MIV and SB, PeMS (side by side in the paper) |
 | `table_ingestion_storage_full.pdf` | Review letter | Ingestion (1 core and unconstrained) and storage, every size |
-| `table_bulk_full.pdf` | Review letter | The bulk loads of AGTS and Neo4j (Medium, Large) against the ingestion of STGraph |
 | `table_queries_full.pdf` | Review letter | Querying, 1 core and unconstrained, Large |
 
 ## How to read a chart
