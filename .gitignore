@@ -5,6 +5,10 @@ outputs/*.csv
 results/dummy.pdf
 # The copies of the results of the other machines (evaluation/collect_results.sh)
 results/machines/
+results/dt_graph/
+results/merged/
+results/scaleout/
+results/plot.csv
 metastore_db/
 db_*
 *.log
