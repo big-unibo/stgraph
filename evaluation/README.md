@@ -11,14 +11,14 @@ Graphix are Kotlin code of this repository; AeonG and HyGraph run in their own c
 
 | Path | Content |
 |------|---------|
-| `evaluation/architectures/<system>/` | Deploy of each system: `docker-compose.yaml`, `Dockerfile`, configuration (`conf/`) |
+| `evaluation/architectures/<system>/` | Deploy of each system: `docker-compose.yaml` and its configurations (`conf/`, `conf-free/`); Graphix also its `Dockerfile`, STGraph and Graphix the `docker-stack.yaml` of the scale-out, AeonG `ingest_boundaries.py` and `run_queries.py`, HyGraph its evaluation code |
 | `src/test/kotlin/it/unibo/tests/evaluation/` | The evaluation (`Evaluation.kt`): configuration, download, deploy, progress log |
-| `src/test/kotlin/it/unibo/tests/systems/` | Connections and timed queries of Neo4j, PGAge and Graphix, shared by SmartBench and MIMIC-IV |
+| `src/test/kotlin/it/unibo/tests/systems/` | Connections and timed queries of Neo4j, PGAge and Graphix, shared by SmartBench, MIMIC-IV and PeMS |
 | `src/test/kotlin/it/unibo/tests/{smartbench,mimic,pems}/*Evaluation.kt`, `src/test/kotlin/it/unibo/tests/synth/SynthEvaluation.kt` | Ingestion and queries of each system on SmartBench, MIMIC-IV and PeMS, and of STGraph on the synthetic dataset (on `DatasetEvaluation.kt`) |
 | `src/test/kotlin/it/unibo/tests/{smartbench,mimic,pems}/loaders/` | One loader per system and dataset (SmartBench: on a shared skeleton, `SmartBenchLoader.kt`) |
 | `src/test/resources/queries/<dataset>/<system>/` | The queries of the competitors, as templates |
-| `results/` | The results of every system, AeonG and HyGraph included: `dt_graph/` (the runs of this machine: `ingestion_time/ingestion_statistics.csv`, `query_time/query_statistics.csv`); `merged/` (the data of the article: the runs of every machine, collected by `collect_results.sh`, and the scale-out of `scaleout/`); the archives of earlier runs, not updated: `paper/` and `rebuttal/` (from the repository STGraph-evaluation) |
-| `evaluation/plot.ipynb` | The figures of the article, from `results/plot.csv` (one row per cell of the charts, written from `results/merged/` by `etl.ipynb`, not in the repository), in `evaluation/figures/paper/` (see [`README_plot.md`](README_plot.md)) |
+| `results/` (not tracked) | The results of every system, AeonG and HyGraph included: `dt_graph/` (the runs of this machine: `ingestion_time/ingestion_statistics.csv`, `query_time/query_statistics.csv`); `machines/<host>/` and `merged/` (the runs of every machine, collected and merged by `collect_results.sh`); `plot.csv` (one row per cell of the charts, written from `merged/` by `etl.ipynb`, not in the repository) |
+| `evaluation/plot.ipynb` | The figures of the article, from `results/plot.csv`, in `evaluation/figures/` (not tracked) |
 
 ## Systems
 
@@ -36,7 +36,7 @@ of AsterixDB and Graphix); the JVMs see the CPUs of their container, with no cap
 | Graphix | 0.4.1-alpha, on AsterixDB 0.9.9-SNAPSHOT (Java 21) | `evaluation/architectures/graphix/` | `evaluation/architectures/graphix/conf/cc.conf` |
 | Neo4j | 5.26, Community edition (image `neo4j:5.26`) | `evaluation/architectures/neo4j/` | `evaluation/architectures/neo4j/conf/neo4j.conf` |
 | PGAge | PostgreSQL 16.4, TimescaleDB 2.17.0, PostGIS 3, Apache AGE (image `mp4sini/pgage`) | `evaluation/architectures/pgage/` | `evaluation/architectures/pgage/conf/postgresql.conf` |
-| AeonG | image `mp4sini/aeong` (AeonG built from source) | `evaluation/architectures/aeong/` | its container (`t_smarbench_test.sh`) |
+| AeonG | image `mp4sini/aeong` (AeonG built from source) | `evaluation/architectures/aeong/` | its container (`ingest_boundaries.py` for the ingestion, `run_queries.py` for the queries) |
 | HyGraph | `hygraph-core` 0.3.9.2, Python 3.12 | `evaluation/architectures/hygraph/` | its container (`scripts/run_evaluation.sh`) |
 
 Graphix cannot run on the AsterixDB 0.9.9 release of STGraph: it needs Hyracks and Algebricks changes that never reached
@@ -113,7 +113,7 @@ The runs are configured in `src/main/resources/test_config.yml` (copied from `te
 |---------|---------|
 | `datasets`, `setups` | the sizes of each dataset (for MIMIC-IV, also the PostgreSQL the data is read from: `postgres_endpoint`, `port`, `database`, `user`, `password`); the AsterixDB setups of STGraph |
 | `volumes` | the folders on the host where the systems started by the evaluation keep their data (`asterixdb`, `graphix`, `neo4j`, `pgage`, `aeong`; default: a Docker volume of each system); `{size}` in a folder stands for the size of the run |
-| `resources` | the resources and configuration of the same systems: `cpus`, `cpuset` (the cores), `memory`, `shm` (PGAge) and `conf` (the folder of the configuration); default: those of the compose files, i.e., no CPU or memory limit and the configuration in `conf/` (see below) |
+| `resources` | the resources and configuration of the same systems: `cpus`, `cpuset` (the cores), `memory`, `shm` (PGAge) and `conf` (the folder of the configuration); default: those of the compose files, i.e., no CPU or memory limit and the configuration in `conf-free/` (see below) |
 | `defaults` | the parameters common to all the runs: modes, setups and threads of STGraph (only for the tests: in the evaluation its ingestion is single-threaded, and its Kotlin queries run with 16 threads with `conf-free/` of AsterixDB, the default, and 1 with `conf/`, unless the `evaluation` section or the run sets `threads`), `ingestion.iterations`, `queries` (`iterations`, `ids`), `deploy`, `label` (appended to the model of the results, e.g., `stgraph_4CPU`) |
 | `stgraphRuns` | the runs of STGraph alone, by its tests (`./gradlew test`, the CI): each with its `datasets`, optionally `sizes` and `modes`, `threads`, `setups` (the experiments of STGraph: query modes, threads, scale-out), run by `./run.sh` on the Docker volume of AsterixDB, one for every dataset and size |
 | `evaluation` | `systems`, `datasets`, optionally `sizes` and any key of `defaults`, all combined |
@@ -137,15 +137,16 @@ system read that copy instead of PostgreSQL (not timed, as the reads from Postgr
 PostgreSQL again (e.g., after changing the list of subjects or the PostgreSQL). The sizes are `xsmall` (the CI), `small`,
 `medium` and `large` (1,692,200, 1,692,200, 16,922,000 and all the events): `xsmall` selects the subjects of
 `mimic-iv_subjectids_tsids_short.csv`, the others those of `mimic-iv_subjectids_tsids.csv`
-(the whole list, downloaded by `run.sh` if missing). To read PostgreSQL without loading any
+(the whole list, downloaded by the MIMIC-IV loaders if missing). To read PostgreSQL without loading any
 system, `./gradlew mimicCache` writes the copies of the sizes of `datasets.mimic.sizes` (or of `--args="<size> ..."`).
 To spare the other machines the query, copy the folder to the same path on them (`evaluation/push_datasets.sh`).
 PeMS does the same, in `datasets/original/pems/cache/<size>/` (the stations, their versions, segments, roads,
 incidents, and the events), written by the loaders or by `./gradlew pemsCache` (or `--args="<size> ..."`).
 
 AeonG loads a Cypher dump with the graph of Neo4j and its own temporal model, written when missing (not timed) from
-the data of the other systems: `datasets/dump/aeong/mimic/<size>/` (MimicIVAeonG) and
-`datasets/dump/aeong/smartbench/<size>/` (SmartBenchAeonG), on every size. A node per time series, created by its first
+the data of the other systems: `datasets/dump/aeong/mimic/<size>/` (MimicIVAeonG),
+`datasets/dump/aeong/smartbench/<size>/` (SmartBenchAeonG) and `datasets/dump/aeong/pems/<size>/` (PemsAeonG), on every
+size. A node per time series, created by its first
 event and updated by each next one: one statement (one transaction, one version of the node) per event, the SmartBench
 events in the order of their timestamps. Its queries, those of Neo4j (`src/test/resources/queries/mimic/aeong/`,
 `src/test/resources/queries/smartbench/aeong/`), read the history by transaction time (`TT FROM ... TO ...`), the
@@ -164,8 +165,8 @@ For each dataset, size and system, one system at a time, a run:
    (`datasets/original/<dataset>/cache/<size>`), otherwise the PostgreSQL of `datasets.<dataset>`, from which the
    loaders build it (an error if it does not hold the dataset);
 2. starts the system (`docker compose up -d`) and waits until it answers;
-3. loads the data (`ingestion.iterations` times) and runs every query `queries.iterations` times on every time window of
-   each selectivity;
+3. loads the data (`ingestion.iterations` times) and runs every query `queries.iterations` times, each on its time window
+   for the size;
 4. stops the system (`docker compose stop`: the containers and their data are kept).
 
 The data of the AsterixDB of STGraph, Graphix, Neo4j and PGAge are in a Docker volume of each system, so they are
@@ -193,7 +194,7 @@ write their results themselves, with the same model (`<system>_<label>`).
 
 The `resources` section sets the CPU and memory limits and the configuration folder of each system without editing the
 compose files (the evaluation passes them as `<SYSTEM>_CPUS`, `_CPUSET`, `_MEMORY`, `_SHM`, `_CONF`). Without it, the
-systems run with no CPU or memory limit (free) and the configuration in `conf/`; the single-core comparison of the
+systems run with no CPU or memory limit (free) and the configuration in `conf-free/`; the single-core comparison of the
 paper is `{ cpus: 1 }` for each system.
 
 Each system has two configurations (the blocks of the example of `test_config.yml`):
@@ -220,11 +221,10 @@ while Neo4j and PostgreSQL keep their small caches and rely on the cache of the 
 
 The datasets are SmartBench, MIMIC-IV and PeMS (every system) and the synthetic dataset (STGraph, with the loader and the queries of its
 tests; `queries.ids` selects their families, e.g., `SynthFilter`). STGraph runs its reference loader (`SmartBenchDataLoader`) and queries. AeonG and HyGraph load and query inside
-their container, with the parameters passed as environment variables and the sizes of the original evaluation (small,
-medium -> large, large -> big). The progress (parameters, ingestion and queries of each system) is printed with the
+their container, with the parameters passed as environment variables. The progress (parameters, ingestion and queries of each system) is printed with the
 prefix `[evaluation]`; a system that fails is reported at the end, the others go on.
 
-Every run appends one row per ingestion and per query to `results/`, with the system in the `model` column. The CI does
+Every run appends one row per ingestion and per query to `results/dt_graph/`, with the system in the `model` column. The CI does
 not run the evaluation: it runs the tests of STGraph through `run.sh`.
 
 The large sizes need at least 300 GB of storage in the Docker data folder.
@@ -299,8 +299,8 @@ active, then removes the stack and waits until its ports are free.
 
 ### Figures
 
-`evaluation/plot.ipynb` plots the data of the article (`results/plot.csv`): see
-[`README_plot.md`](README_plot.md). It needs Python > 3.12, a Jupyter kernel, the dependencies of `evaluation/requirements.txt` and
+`evaluation/plot.ipynb` plots the data of the article (`results/plot.csv`, written from `results/merged/` by
+`etl.ipynb`, not in the repository) into `evaluation/figures/`. It needs Python > 3.12, a Jupyter kernel, the dependencies of `evaluation/requirements.txt` and
 the Times New Roman font.
 
 ## References

@@ -17,8 +17,7 @@ The repository contains:
 - in-memory, persistent in-memory, RocksDB, and AsterixDB-backed implementations;
 - a Kotlin query model with temporal filtering, joins, spatial predicates, aggregation, and time-series pushdown;
 - ingestion and query workloads for CI, SmartBench, MIMIC-IV, PeMS, and synthetic datasets;
-- Docker deploys of AsterixDB and of the PostgreSQL of MIMIC-IV, and the evaluation against the competitors (`evaluation/`);
-- committed CSV outputs from selected experiment runs.
+- Docker deploys of AsterixDB and of the PostgreSQL of MIMIC-IV and PeMS, and the evaluation against the competitors (`evaluation/`).
 
 ## Repository Structure
 
@@ -27,12 +26,12 @@ The repository contains:
 |-- build.gradle.kts                    Gradle build, Kotlin/JVM 17 toolchain, dependencies, test settings
 |-- settings.gradle.kts                 Gradle project name and build scan configuration
 |-- docker-compose.yaml                 Local AsterixDB and PostgreSQL services used by tests/workloads
-|-- downloadDataset.sh                  SmartBench and MIMIC-IV dataset downloader/extractor
+|-- downloadDataset.sh                  SmartBench, MIMIC-IV and PeMS dataset downloader/extractor
 |-- run.sh                              CI/artifact reproduction script
 |-- datasets/
 |   `-- init-mimic-pg.sh                PostgreSQL init script that restores a local MIMIC-IV dump
 |-- evaluation/                         Evaluation against the competitors: deploys, scripts, the notebook of the figures
-|-- results/                            Committed result CSVs (results/merged: the data of the article)
+|-- results/                            The results of the runs (generated, not tracked; see Results)
 |-- src/main/kotlin/it/unibo/graph/
 |   |-- interfaces/                     Graph, element, property, path, label, TS, and TSManager APIs
 |   |-- query/                          Query steps, filters, comparisons, aggregation, and execution model
@@ -83,12 +82,6 @@ Windows PowerShell:
 
 The default Gradle tasks are `clean`, `build`, and `check`.
 
-To build the Docker image:
-
-```bash
-docker build -t stgraph .
-```
-
 ## Running Tests
 
 Run all tests:
@@ -117,6 +110,8 @@ Useful benchmark filters:
 ./gradlew test --tests it.unibo.tests.smartbench.TestSmartBenchQuery
 ./gradlew test --tests it.unibo.tests.mimic.TestMimicIngestion
 ./gradlew test --tests it.unibo.tests.mimic.TestMimicQuery
+./gradlew test --tests it.unibo.tests.pems.TestPemsIngestion
+./gradlew test --tests it.unibo.tests.pems.TestPemsQuery
 ./gradlew test --tests it.unibo.tests.synth.TestSynthIngestion
 ./gradlew test --tests it.unibo.tests.synth.TestSynthQuery
 ```
@@ -143,6 +138,7 @@ The config defines:
 
 - `datasets`: dataset names and sizes; for MIMIC-IV, also the PostgreSQL the ingestion reads the data from (`postgres_endpoint`, `port`, `database`, `user`, `password`; default: the one of `docker-compose.yaml`);
 - `setups`: AsterixDB hosts, ports, and controller IPs;
+- `volumes`, `resources`: the data folders, the CPU and memory limits and the configuration (`conf/`, `conf-free/`) of the systems of the evaluation (see [`evaluation/README.md`](evaluation/README.md));
 - `defaults`: fallback modes, setups, and thread counts (and the parameters of the evaluation);
 - `stgraphRuns`: the runs of STGraph alone, by its tests (`./gradlew test`): each with its `datasets`, optionally `sizes`, `modes`, `threads` and `setups` (the CI, and the experiments of STGraph: modes, threads, scale-out), by `./run.sh` (or `./gradlew test`, with AsterixDB running), on the Docker volume of AsterixDB, one for every dataset and size;
 - `evaluation`: every combination of its parameters, `./gradlew evaluate` (see [Reproducing The Results](#reproducing-the-results)).
@@ -160,10 +156,10 @@ chmod +x ./gradlew *.sh
 
 It:
 
-1. creates `src/main/resources/test_config.yml` from `test_config.example.yml` (SmartBench `xsmall`, MIMIC-IV `xsmall`, synthetic `full`); MIMIC-IV `xsmall` reads the subjects of `mimic-iv_subjectids_tsids_short.csv`, the other sizes (`small`, `medium`, `large`: 1,692,200, 16,922,000 and all the events) those of `mimic-iv_subjectids_tsids.csv`, downloaded by the MIMIC-IV loaders if missing (also by `./gradlew evaluate`, without `run.sh`);
+1. creates `src/main/resources/test_config.yml` from `test_config.example.yml` if it is missing (SmartBench, MIMIC-IV and PeMS `xsmall`, synthetic `full`); MIMIC-IV `xsmall` reads the subjects of `mimic-iv_subjectids_tsids_short.csv`, the other sizes (`small`, `medium`, `large`: 1,692,200, 16,922,000 and all the events) those of `mimic-iv_subjectids_tsids.csv`, downloaded by the MIMIC-IV loaders if missing (also by `./gradlew evaluate`, without `run.sh`);
 2. downloads, if missing, SmartBench `xsmall`, the MIMIC-IV `xsmall` dump and the PeMS `xsmall` dump (built by `evaluation/mimic_dump.sh` and `evaluation/pems_dump.sh`);
 3. starts `docker-compose.yaml`: the AsterixDB of STGraph (configuration: `evaluation/architectures/stgraph/conf/cc.conf`) and the PostgreSQL of MIMIC-IV, which restores the downloaded dumps of MIMIC-IV and of PeMS in its databases `mimic-iv-xsmall` and `pems-xsmall` (named after the dump, so that the local copies of the other sizes are never built from them) on initialization (`datasets/init-mimic-pg.sh`);
-4. runs `./gradlew` (`clean`, `build`, `check`): the regression tests of `it.unibo.tests.ci`, and ingestion and queries of STGraph on the synthetic dataset, SmartBench `xsmall`, MIMIC-IV `xsmall` and PeMS `xsmall`; on these two sizes, the SmartBench and MIMIC-IV queries check their cardinalities.
+4. runs `./gradlew` (`clean`, `build`, `check`): the regression tests of `it.unibo.tests.ci`, and ingestion and queries of STGraph on the synthetic dataset, SmartBench `xsmall`, MIMIC-IV `xsmall` and PeMS `xsmall`; on these sizes, the SmartBench, MIMIC-IV and PeMS queries check their cardinalities.
 
 ## Reproducing The Results
 
@@ -173,11 +169,11 @@ The evaluation compares STGraph with Neo4j, PGAge (PostgreSQL with TimescaleDB, 
 ./gradlew evaluate   # every combination of the evaluation section of test_config.yml
 ```
 
-The results are appended to `results/` and plotted by `evaluation/plot.ipynb` from `results/plot.csv` (see [`evaluation/README_plot.md`](evaluation/README_plot.md)). The setup of every system (versions, configuration files, data model and indexes, parallelism) and the reproduction steps are described in [`evaluation/README.md`](evaluation/README.md).
+The results are appended to `results/dt_graph/` (see [Results](#results)). The setup of every system (versions, configuration files, data model and indexes, parallelism) and the reproduction steps are described in [`evaluation/README.md`](evaluation/README.md).
 
 ## Datasets
 
-Datasets and graph dumps are not committed; they have been uploaded into a specific cloud storage and will be accordingly downloaded during the evaluation phase following the size parameter specified in test setup.
+Datasets and graph dumps are not committed. SmartBench and the `xsmall` dumps of MIMIC-IV and PeMS are downloaded from the download server of the project when missing; the other sizes of MIMIC-IV and PeMS are read from their PostgreSQL (below).
 
 Workloads expect local paths such as:
 
@@ -196,6 +192,7 @@ The dataset helper downloads inputs into `datasets/original/<dataset>` and extra
 ```bash
 ./downloadDataset.sh smartbench xsmall.tar.gz
 ./downloadDataset.sh mimic xsmall.dump
+./downloadDataset.sh pems xsmall.dump
 ```
 
 The evaluation downloads a missing SmartBench size (`download: true`, the default); MIMIC-IV and PeMS are never downloaded: they are read from their local copy or from their PostgreSQL (below).
@@ -209,7 +206,7 @@ copies without loading any system (e.g., on the machine that reaches the Postgre
 ./gradlew mimicCache                          # the sizes of datasets.mimic.sizes
 ./gradlew mimicCache --args="small"           # or the given ones (xsmall, small, medium, large)
 ./gradlew pemsCache                           # the sizes of datasets.pems.sizes
-./gradlew pemsCache --args="small medium"     # or the given ones (xsmall, small, medium, large, full, or a number of events; extralarge: the copy of large, each measurement every 5 minutes)
+./gradlew pemsCache --args="small medium"     # or the given ones (xsmall, small, medium, large, full, or a number of events; extralarge: the copy of large, each hourly measurement repeated every 5 minutes)
 ```
 
 Query benchmarks read graph dumps from:
@@ -236,6 +233,10 @@ See `src/test/kotlin/it/unibo/tests/ci/TestKotlin.kt` for compact executable exa
 
 ## Results
 
-Committed experiment outputs live under `results/`, including ingestion and query statistics CSVs. `results/merged/` holds the data of the article (the runs of every machine, collected by `evaluation/collect_results.sh`, and the scale-out of `results/scaleout/`), summarized in `results/plot.csv` (one row per cell of the charts), plotted by the notebook `evaluation/plot.ipynb` (see [`evaluation/README_plot.md`](evaluation/README_plot.md)); `results/paper/` and `results/rebuttal/` archive earlier runs.
+The results are not tracked. Every run of the tests and of the evaluation appends one row per ingestion and per query to
+`results/dt_graph/` (`ingestion_time/ingestion_statistics.csv`, `query_time/query_statistics.csv`) on the machine that
+runs it. `evaluation/collect_results.sh` copies those of every machine into `results/machines/<host>/` and merges them
+into `results/merged/`; `evaluation/etl.ipynb` (not in the repository) summarizes them into `results/plot.csv`, one row
+per cell of the charts, which `evaluation/plot.ipynb` plots into `evaluation/figures/`.
 
 Generated heavyweight datasets, graph dumps, local benchmark configs, and AsterixDB runtime data should remain outside version control.
